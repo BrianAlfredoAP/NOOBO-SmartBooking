@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import LoginPage from '../pages/auth/LoginPage.jsx'
-import LogistikWorkspacePage from '../pages/logistik/LogistikWorkspacePage.jsx'
+import LogisticsWorkspacePage from '../pages/logistics/LogisticsWorkspacePage.jsx'
+import LogisticsNotificationPage from '../pages/logistics/LogisticsNotificationPage.jsx'
 import PeminjamHomePage from '../pages/peminjam/PeminjamHomePage.jsx'
 import FskPage from '../pages/peminjam/FskPage.jsx'
 import RecommendationPage from '../pages/peminjam/RecommendationPage.jsx'
@@ -45,25 +46,26 @@ export const router = createBrowserRouter([
     path: '/logistik',
     element: <LogistikLayout />,
     children: [
-      { index: true, element: <LogistikWorkspacePage section="dashboard" /> },
-      { path: 'ruangan', element: <LogistikWorkspacePage section="rooms" /> },
-      { path: 'data', element: <LogistikWorkspacePage section="data" /> },
-      { path: 'ruangan/:id', element: <LogistikWorkspacePage section="room-detail" /> },
-      { path: 'inventaris', element: <LogistikWorkspacePage section="inventory" /> },
-      { path: 'inventaris/:id', element: <LogistikWorkspacePage section="inventory-detail" /> },
-      { path: 'pengajuan', element: <LogistikWorkspacePage section="applications" /> },
-      { path: 'pengajuan/:id', element: <LogistikWorkspacePage section="application-detail" /> },
-      { path: 'dokumen', element: <LogistikWorkspacePage section="documents" /> },
-      { path: 'dokumen/sbpg/:id', element: <LogistikWorkspacePage section="return-document" /> },
-      { path: 'dokumen/:id', element: <LogistikWorkspacePage section="document-detail" /> },
-      { path: 'pengembalian', element: <LogistikWorkspacePage section="returns" /> },
-      { path: 'pengembalian/:id', element: <LogistikWorkspacePage section="return-detail" /> },
-      { path: 'pemeriksaan', element: <LogistikWorkspacePage section="returns" /> },
-      { path: 'pemeriksaan/:id', element: <LogistikWorkspacePage section="return-detail" /> },
-      { path: 'profil', element: <LogistikWorkspacePage section="profile" /> },
-      { path: 'profil/informasi', element: <LogistikWorkspacePage section="profile-info" /> },
-      { path: 'profil/bantuan', element: <LogistikWorkspacePage section="profile-help" /> },
-      { path: 'profil/tentang', element: <LogistikWorkspacePage section="profile-about" /> },
+      { index: true, element: <LogisticsWorkspacePage section="dashboard" /> },
+      { path: 'ruangan', element: <LogisticsWorkspacePage section="rooms" /> },
+      { path: 'data', element: <LogisticsWorkspacePage section="data" /> },
+      { path: 'ruangan/:id', element: <LogisticsWorkspacePage section="room-detail" /> },
+      { path: 'inventaris', element: <LogisticsWorkspacePage section="inventory" /> },
+      { path: 'inventaris/:id', element: <LogisticsWorkspacePage section="inventory-detail" /> },
+      { path: 'pengajuan', element: <LogisticsWorkspacePage section="applications" /> },
+      { path: 'pengajuan/:id', element: <LogisticsWorkspacePage section="application-detail" /> },
+      { path: 'dokumen', element: <LogisticsWorkspacePage section="documents" /> },
+      { path: 'dokumen/sbpg/:id', element: <LogisticsWorkspacePage section="return-document" /> },
+      { path: 'dokumen/:id', element: <LogisticsWorkspacePage section="document-detail" /> },
+      { path: 'pengembalian', element: <LogisticsWorkspacePage section="returns" /> },
+      { path: 'pengembalian/:id', element: <LogisticsWorkspacePage section="return-detail" /> },
+      { path: 'pemeriksaan', element: <LogisticsWorkspacePage section="returns" /> },
+      { path: 'pemeriksaan/:id', element: <LogisticsWorkspacePage section="return-detail" /> },
+      { path: 'profil', element: <LogisticsWorkspacePage section="profile" /> },
+      { path: 'profil/informasi', element: <LogisticsWorkspacePage section="profile-info" /> },
+      { path: 'profil/bantuan', element: <LogisticsWorkspacePage section="profile-help" /> },
+      { path: 'profil/tentang', element: <LogisticsWorkspacePage section="profile-about" /> },
+      { path: 'notifikasi', element: <LogisticsNotificationPage /> },
     ],
   },
   { path: '/pembina/approval/:token', element: <PembinaApprovalPage /> },
