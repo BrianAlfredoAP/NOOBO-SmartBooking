@@ -525,6 +525,8 @@ select:focus-visible {
   padding-top: env(safe-area-inset-top);
   background: var(--noobo-navy);
 }
+html:has(.auth-page),
+body:has(.auth-page) { overscroll-behavior-y: none; }
 .auth-header {
   display: flex;
   min-height: 214px;

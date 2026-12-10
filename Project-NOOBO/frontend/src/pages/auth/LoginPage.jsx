@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, Building2, Eye, EyeOff, UserRound } from 'lucide-react'
 import Button from '../../components/ui/Button.jsx'
 import Input from '../../components/ui/Input.jsx'
@@ -6,7 +6,7 @@ import { validateDemoLoginInput } from '../../data/demo-user.js'
 import { useAuth } from '../../context/auth-context.js'
 import { Navigate, useNavigate } from 'react-router'
 import primaryLogo from '../../assets/brand/NOOBO-Primary-Dark.svg'
-import { apiLogin, apiMe, clearTokens } from '../../api/client.js'
+import { apiLogin, apiMe, apiRequest, clearTokens } from '../../api/client.js'
 
 const roles = [
   { id: 'peminjam', label: 'Peminjam', icon: UserRound },
@@ -25,6 +25,10 @@ function LoginPage() {
   const [loginMessage, setLoginMessage] = useState('')
   const [loginMessageError, setLoginMessageError] = useState(false)
   const [helpMessage, setHelpMessage] = useState('')
+  const [pullDistance, setPullDistance] = useState(0)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const pullStartY = useRef(null)
+  const pullDistanceRef = useRef(0)
   const { user, loading: sessionLoading, startDemoSession } = useAuth()
   const navigate = useNavigate()
   const passwordId = useId()
@@ -34,6 +38,60 @@ function LoginPage() {
   const emailError = validationErrors.email ?? ''
   const passwordError = validationErrors.password ?? ''
   const formValid = Object.keys(validationErrors).length === 0
+
+  const refreshLogin = useCallback(async () => {
+    setIsRefreshing(true)
+    try {
+      await apiRequest('', { auth: false, retry: false })
+      setLoginMessage('')
+      setLoginMessageError(false)
+    } catch (error) {
+      setLoginMessageError(true)
+      setLoginMessage(error.message || 'Layanan backend tidak dapat dihubungi.')
+    } finally {
+      setIsRefreshing(false)
+      pullDistanceRef.current = 0
+      setPullDistance(0)
+    }
+  }, [])
+
+  useEffect(() => {
+    const isAtPageTop = () => Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop) <= 1
+    const onTouchStart = (event) => {
+      if (!isRefreshing && isAtPageTop() && event.touches.length === 1) {
+        pullStartY.current = event.touches[0].clientY
+        pullDistanceRef.current = 0
+      } else {
+        pullStartY.current = null
+      }
+    }
+    const onTouchMove = (event) => {
+      if (pullStartY.current === null || isRefreshing || !isAtPageTop()) return
+      const distance = Math.max(0, Math.min(96, event.touches[0].clientY - pullStartY.current))
+      pullDistanceRef.current = distance
+      setPullDistance(distance)
+    }
+    const onTouchEnd = () => {
+      if (pullStartY.current !== null && pullDistanceRef.current >= 58 && !isRefreshing) {
+        refreshLogin()
+      } else {
+        pullDistanceRef.current = 0
+        setPullDistance(0)
+      }
+      pullStartY.current = null
+    }
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', onTouchMove, { passive: true })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true })
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener('touchcancel', onTouchEnd)
+    }
+  }, [isRefreshing, refreshLogin])
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -71,6 +129,16 @@ function LoginPage() {
 
   return (
     <main className="auth-page">
+      {(pullDistance > 8 || isRefreshing) && (
+        <div
+          aria-label={isRefreshing ? 'Memuat ulang' : 'Tarik untuk memuat ulang'}
+          className={`pull-refresh-indicator${isRefreshing ? ' is-refreshing' : ''}`}
+          role="status"
+          style={{ '--pull-distance': `${isRefreshing ? 0 : pullDistance}px` }}
+        >
+          <span className="pull-refresh-spinner" />
+        </div>
+      )}
       <header className="auth-header">
         <img
           src={primaryLogo}
