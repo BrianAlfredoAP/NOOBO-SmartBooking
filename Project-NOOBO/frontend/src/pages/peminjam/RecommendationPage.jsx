@@ -76,7 +76,16 @@ function RecommendationPage() {
           <div><dt>Kegiatan</dt><dd>{fsk.eventName}</dd></div>
           <div><dt>Peserta</dt><dd>{fsk.participants} orang</dd></div>
           <div><dt>Jadwal</dt><dd>{fsk.date}{fsk.endDate && fsk.endDate !== fsk.date ? ` – ${fsk.endDate}` : ''} · {formatTimeRange(fsk.startTime, fsk.endTime)}</dd></div>
-          <div><dt>Fasilitas</dt><dd>{activeLogistics.length ? activeLogistics.map(({ label, quantity, unit }) => `${label} (${quantity} ${unit})`).join(', ') : 'Tidak ada fasilitas tambahan dipilih'}</dd></div>
+          <div>
+            <dt>Fasilitas</dt>
+            <dd>{activeLogistics.length ? (
+              <ul>
+                {activeLogistics.map(({ label, quantity, unit }, index) => (
+                  <li key={`${label}-${index}`}>{label} ({quantity} {unit})</li>
+                ))}
+              </ul>
+            ) : 'Tidak ada fasilitas tambahan dipilih'}</dd>
+          </div>
         </dl>
       </Card>
 

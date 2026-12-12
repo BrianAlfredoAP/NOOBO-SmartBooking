@@ -1,29 +1,86 @@
+import { jsPDF } from 'jspdf'
 import { formatTimeRange } from './time-format.js'
 
-function escapeHtml(value = '') {
-  return String(value).replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[character])
-}
+export function buildSimulatedApplicationPdf({ fsk, room, logistics, supervisorEmail }) {
+  const pdf = new jsPDF({ format: 'a4', unit: 'mm' })
+  pdf.setProperties({ title: 'Draf surat pengajuan peminjaman' })
+  const left = 24
+  const width = 162
+  let y = 25
 
-export function buildSimulatedApplicationHtml({ fsk, room, logistics, supervisorEmail }) {
-  const logisticsRows = logistics.length
-    ? logistics.map((item) => `<li>${escapeHtml(item.label)} — ${escapeHtml(item.quantity)} ${escapeHtml(item.unit)}</li>`).join('')
-    : '<li>Tidak ada logistik tambahan</li>'
+  function write(value, { x = left, bold = false, size = 11 } = {}) {
+    pdf.setFont('times', bold ? 'bold' : 'normal')
+    pdf.setFontSize(size)
+    const lines = pdf.splitTextToSize(String(value ?? ''), width - (x - left))
+    for (const line of lines) {
+      if (y > 268) {
+        pdf.addPage()
+        y = 25
+      }
+      pdf.text(line, x, y)
+      y += size * 0.5
+    }
+  }
 
-  return `<!doctype html>
-<html lang="id">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NOOBO - Dokumen Pengajuan Simulasi</title>
-<style>body{font:14px/1.6 Inter,Arial,sans-serif;color:#182b42;max-width:760px;margin:40px auto;padding:0 24px}h1{color:#153d70;font-size:22px}h2{margin-top:24px;font-size:16px}small,.notice{color:#65758b}.notice{padding:12px;background:#eef5fc;border-left:3px solid #2463a6}dl{display:grid;grid-template-columns:160px 1fr;gap:8px}dt{color:#65758b}dd{margin:0}</style></head>
-<body><p class="notice">DOKUMEN SIMULASI — bukan dokumen resmi dan tidak dikirim ke backend.</p>
-<h1>Dokumen Pengajuan Peminjaman</h1><small>Nomor preview: NOOBO-SIM-DRAFT</small>
-<h2>Data Peminjam</h2><dl><dt>Nama</dt><dd>${escapeHtml(fsk.borrowerName)}</dd><dt>Organisasi</dt><dd>${escapeHtml(fsk.organization)}</dd><dt>Nomor WhatsApp</dt><dd>${escapeHtml(fsk.whatsapp || 'Tidak dicantumkan')}</dd><dt>Email Pembina</dt><dd>${escapeHtml(supervisorEmail)}</dd></dl>
-<h2>Informasi Kegiatan</h2><dl><dt>Nama kegiatan</dt><dd>${escapeHtml(fsk.eventName)}</dd><dt>Tujuan</dt><dd>${escapeHtml(fsk.purpose || 'Tidak dicantumkan')}</dd><dt>Peserta</dt><dd>${escapeHtml(fsk.participants)}</dd><dt>Tanggal</dt><dd>${escapeHtml(fsk.date)}</dd><dt>Waktu</dt><dd>${escapeHtml(formatTimeRange(fsk.startTime, fsk.endTime))}</dd></dl>
-<h2>Ruangan Pilihan (Simulasi)</h2><dl><dt>Ruangan</dt><dd>${escapeHtml(room.name)}</dd><dt>Lokasi</dt><dd>${escapeHtml(room.building)}</dd><dt>Kapasitas</dt><dd>${escapeHtml(room.capacity)} orang</dd></dl>
-<h2>Logistik Pilihan (Simulasi)</h2><ul>${logisticsRows}</ul>
-</body></html>`
+  function field(label, value) {
+    if (y > 268) {
+      pdf.addPage()
+      y = 25
+    }
+    pdf.setFont('times', 'normal')
+    pdf.setFontSize(11)
+    pdf.text(label, left, y)
+    pdf.text(':', left + 34, y)
+    write(value, { x: left + 40 })
+    y += 1
+  }
+
+  write('Surat Pengajuan Peminjaman', { bold: true, size: 18 })
+  write('Draf simulasi - bukan dokumen resmi', { size: 10 })
+  pdf.setLineWidth(0.25)
+  pdf.line(left, y, left + width, y)
+  y += 12
+  write('Yth. Pembina Kegiatan')
+  if (supervisorEmail) write(supervisorEmail)
+  y += 4
+  write('Dengan hormat,')
+  write('Kami mengajukan permohonan peminjaman ruangan dan perlengkapan untuk kegiatan berikut.')
+  y += 4
+  field('Nama kegiatan', fsk.eventName)
+  field('Tujuan', fsk.purpose)
+  const dates = [fsk.date]
+  if (fsk.endDate && fsk.endDate !== fsk.date) dates.push(fsk.endDate)
+  field('Tanggal', dates.join(' s.d. '))
+  field('Waktu', formatTimeRange(fsk.startTime, fsk.endTime))
+  field('Jumlah peserta', fsk.participants + ' orang')
+  field('Ruangan', room.name)
+  field('Lokasi', room.building)
+  field('Kapasitas', room.capacity + ' orang')
+  y += 3
+  write('Perlengkapan yang diajukan', { bold: true })
+  if (!logistics.length) write('Tidak ada perlengkapan tambahan.')
+  logistics.forEach(({ label, quantity, unit }, index) => {
+    write((index + 1) + '. ' + label + ' - ' + quantity + ' ' + unit)
+  })
+  y += 5
+  write('Demikian permohonan ini kami sampaikan. Terima kasih atas pertimbangan Bapak/Ibu.')
+  y += 6
+  write('Hormat kami,')
+  write(fsk.borrowerName, { bold: true })
+  write(fsk.organization)
+  if (fsk.whatsapp) write('WhatsApp: ' + fsk.whatsapp)
+
+  const pages = pdf.getNumberOfPages()
+  for (let page = 1; page <= pages; page++) {
+    pdf.setPage(page)
+    pdf.setFont('times', 'normal')
+    pdf.setFontSize(9)
+    pdf.text('NOOBO-SIM-DRAFT', left, 282)
+    pdf.text(page + ' / ' + pages, left + width, 282, { align: 'right' })
+  }
+  return pdf.output('blob')
 }
 
 export function simulatedDocumentFileName() {
-  return 'NOOBO-Dokumen-Pengajuan-Simulasi.html'
+  return 'NOOBO-Draf-Surat-Pengajuan-Peminjaman.pdf'
 }

@@ -47,7 +47,7 @@ function PeminjamLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user, loading: sessionLoading, endDemoSession, startDemoSession } = useAuth()
-  const [fsk, setFsk] = useState(() => ({ ...initialFsk, borrowerName: user?.name || initialFsk.borrowerName, whatsapp: user?.whatsapp || '' }))
+  const [fsk, setFsk] = useState(() => ({ ...initialFsk, whatsapp: user?.whatsapp || '' }))
   const [fskId, setFskId] = useState(null)
   const [fskStep, setFskStep] = useState(0)
   const [recommendations, setRecommendations] = useState(null)
@@ -119,7 +119,6 @@ function PeminjamLayout() {
         setProfile(nextProfile)
         setFsk((current) => ({
           ...current,
-          borrowerName: nextProfile.name,
           whatsapp: nextProfile.whatsapp || current.whatsapp,
         }))
         setSubmittedApplications(requests)
@@ -173,7 +172,7 @@ function PeminjamLayout() {
     }
     setProfile(nextProfile)
     startDemoSession({ id: updated.id, name: nextProfile.name, email: nextProfile.email, role: 'peminjam', whatsapp: nextProfile.whatsapp })
-    setFsk((current) => ({ ...current, borrowerName: nextProfile.name, whatsapp: nextProfile.whatsapp }))
+    setFsk((current) => ({ ...current, whatsapp: nextProfile.whatsapp }))
     return nextProfile
   }
 
@@ -273,7 +272,7 @@ function PeminjamLayout() {
     setSupervisorEmail('')
     setTermsAccepted(false)
     setFskStep(0)
-    setFsk({ ...initialFsk, borrowerName: profile.name, organization: profile.organization, whatsapp: profile.whatsapp })
+    setFsk({ ...initialFsk, whatsapp: profile.whatsapp })
 
     await refreshData().catch(() => {})
     navigate('/peminjam/ajukan/diterima')
