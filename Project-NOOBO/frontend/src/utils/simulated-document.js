@@ -36,7 +36,6 @@ export function buildSimulatedApplicationPdf({ fsk, room, logistics, supervisorE
   }
 
   write('Surat Pengajuan Peminjaman', { bold: true, size: 18 })
-  write('Draf simulasi - bukan dokumen resmi', { size: 10 })
   pdf.setLineWidth(0.25)
   pdf.line(left, y, left + width, y)
   y += 12
