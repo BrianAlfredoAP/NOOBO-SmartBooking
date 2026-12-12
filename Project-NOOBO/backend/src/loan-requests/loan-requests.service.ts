@@ -208,6 +208,7 @@ export class LoanRequestsService {
   async historyList(query: LoanRequestQueryDto, user: AuthenticatedUser) {
     const idUser = user.role === 'PEMINJAM' ? user.id : null;
     const { rows, total } = await this.repository.findMany({
+      terminalOnly: user.role === 'PEMINJAM',
       status: query.status,
       idUser,
       from: query.from,

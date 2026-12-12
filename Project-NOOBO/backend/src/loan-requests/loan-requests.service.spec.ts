@@ -295,6 +295,7 @@ describe('LoanRequestsService', () => {
       user,
     );
     expect(repository.findMany).toHaveBeenCalledWith({
+      terminalOnly: true,
       status: 'COMPLETED',
       idUser: 1,
       from: '2026-11-01',
@@ -314,6 +315,7 @@ describe('LoanRequestsService', () => {
     const logistikUser = { id: 3, email: 'logistik@campus.ac.id', role: 'LOGISTIK' };
     await service.historyList({ page: 1, limit: 10, q: 'Seminar' }, logistikUser);
     expect(repository.findMany).toHaveBeenLastCalledWith({
+      terminalOnly: false,
       status: undefined,
       idUser: null,
       from: undefined,
