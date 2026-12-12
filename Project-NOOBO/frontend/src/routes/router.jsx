@@ -5,6 +5,7 @@ import PeminjamHomePage from '../pages/peminjam/PeminjamHomePage.jsx'
 import FskPage from '../pages/peminjam/FskPage.jsx'
 import RecommendationPage from '../pages/peminjam/RecommendationPage.jsx'
 import FppPage from '../pages/peminjam/FppPage.jsx'
+import HistoryPage from '../pages/peminjam/HistoryPage.jsx'
 import PeminjamWorkspacePage from '../pages/peminjam/PeminjamWorkspacePage.jsx'
 import DocumentsPage from '../pages/peminjam/DocumentsPage.jsx'
 import PeminjamProfilePage from '../pages/peminjam/PeminjamProfilePage.jsx'
@@ -25,7 +26,7 @@ export const router = createBrowserRouter([
       { index: true, element: <PeminjamHomePage /> },
       { path: 'pengajuan', element: <PeminjamWorkspacePage section="pengajuan" /> },
       { path: 'pengajuan/:id', element: <PeminjamWorkspacePage section="detail" /> },
-      { path: 'riwayat', element: <PeminjamWorkspacePage section="riwayat" /> },
+      { path: 'riwayat', element: <HistoryPage /> },
       { path: 'profil', element: <PeminjamProfilePage section="profil" /> },
       { path: 'profil/notifikasi', element: <PeminjamProfilePage section="notifikasi" /> },
       { path: 'profil/bantuan', element: <PeminjamProfilePage section="bantuan" /> },
