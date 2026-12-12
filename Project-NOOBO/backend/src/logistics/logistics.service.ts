@@ -193,6 +193,17 @@ export class LogisticsService {
         [`Status saat ini: ${statusLabel(result.status)}`],
       );
     }
+    if (result.outcome === 'INVALID_ITEMS') {
+      throw new BusinessException(
+        'INSPECTION_INVALID_ITEMS',
+        'Data hasil pemeriksaan tidak valid',
+        HttpStatus.BAD_REQUEST,
+        result.errors,
+      );
+    }
+    if (result.outcome !== 'OK') {
+      throw new NotFoundException(`Pengajuan ${id} tidak ditemukan`);
+    }
     return { message: 'Hasil pemeriksaan disimpan', data: result.data };
   }
 
