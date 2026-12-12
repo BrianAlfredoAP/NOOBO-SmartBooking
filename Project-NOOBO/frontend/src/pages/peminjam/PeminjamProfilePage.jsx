@@ -126,16 +126,18 @@ export default function PeminjamProfilePage({ section }) {
   }
 
   return (
-    <div className="workflow-page">
-      <header className="workflow-heading"><p className="eyebrow">AKUN PEMINJAM</p><h1>Profil Saya</h1></header>
-      <Card className="profile-card">
+    <div className="workflow-page borrower-account">
+      <header className="workflow-heading borrower-account-heading">
+        <h1>Profil Saya</h1>
+        <Button onClick={openEdit} type="button" variant="secondary">Ubah Profil</Button>
+      </header>
+      <Card className="profile-card borrower-identity">
         <div aria-hidden="true" className="dashboard-avatar">{profile.initials || 'PM'}</div>
         <div className="profile-identity"><h2>{profile.name}</h2><p>Mahasiswa · Peminjam</p></div>
         <dl className="confirmation-details profile-readonly">
           <div><dt>Email Kampus</dt><dd>{profile.email}</dd></div>
           <div><dt>Nomor WhatsApp</dt><dd>{profile.whatsapp || 'Belum diisi'}</dd></div>
         </dl>
-        <div className="workspace-actions"><Button onClick={openEdit} type="button" variant="secondary">Ubah Profil</Button></div>
         {feedback && <p className="form-feedback" role="status">{feedback}</p>}
       </Card>
       <section className="profile-menu">
