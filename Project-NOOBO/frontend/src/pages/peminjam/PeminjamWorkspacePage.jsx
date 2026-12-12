@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Bell, CalendarDays, CheckCheck, ClipboardList, Download, PackageCheck, Printer, Search, XCircle } from 'lucide-react'
+import { ArrowLeft, CalendarDays, CheckCheck, ClipboardList, Download, History, PackageCheck, Plus, Printer, Search, XCircle } from 'lucide-react'
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router'
+import NotificationInbox from '../../components/layout/NotificationInbox.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import Badge from '../../components/ui/Badge.jsx'
 import { formatTimeRange } from '../../utils/time-format.js'
-import { apiDownloadSbpPdf, apiGetMyLoanRequest, apiGetReturnForm, apiListHistory } from '../../api/client.js'
+import { apiDownloadSbpPdf, apiGetMyLoanRequest, apiGetReturnForm } from '../../api/client.js'
 
-const titleMap = { pengajuan: 'Peminjaman Saya', riwayat: 'Riwayat Peminjaman', profil: 'Profil Peminjam', notifikasi: 'Notifikasi' }
+const terminalStatuses = new Set(['COMPLETED', 'REJECTED_PEMBINA', 'REJECTED_LOGISTIK', 'CANCELLED', 'EXPIRED'])
+const titleMap = { pengajuan: 'Peminjaman Saya', profil: 'Profil Peminjam', notifikasi: 'Notifikasi' }
 const CANCELLABLE_CODES = new Set(['SUBMITTED', 'WAITING_PEMBINA', 'WAITING_LOGISTIK', 'REVISION_LOGISTIK'])
 
 function Back({ to = '/peminjam/pengajuan', children = 'Kembali' }) {
@@ -25,7 +27,7 @@ function TransactionFilters({ status, setStatus, start, setStart, end, setEnd, o
       <label className="filter-field">
         <span>Filter status</span>
         <select value={status} onChange={(event) => setStatus(event.target.value)}>
-          {['Semua', 'Menunggu Pembina', 'Menunggu Logistik', 'Disetujui', 'Ditolak', 'Selesai'].map((value) => <option key={value}>{value}</option>)}
+          {['Semua', 'Menunggu Pembina', 'Menunggu Logistik', 'Disetujui'].map((value) => <option key={value}>{value}</option>)}
         </select>
       </label>
       <fieldset className="filter-range">
@@ -197,7 +199,6 @@ export default function PeminjamWorkspacePage({ section }) {
   const [draftEnd, setDraftEnd] = useState('')
   const [detailRecord, setDetailRecord] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
-  const [historyRecords, setHistoryRecords] = useState(null)
   const [actionError, setActionError] = useState('')
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelNote, setCancelNote] = useState('')
@@ -205,6 +206,8 @@ export default function PeminjamWorkspacePage({ section }) {
 
   const {
     submittedApplications = [],
+    dataLoading,
+    dataError,
     notifications = [],
     markNotificationRead,
     markAllNotificationsRead,
@@ -254,28 +257,11 @@ export default function PeminjamWorkspacePage({ section }) {
     if (filter === 'Menunggu Pembina') return item.status_code === 'WAITING_PEMBINA' || item.status_code === 'SUBMITTED'
     if (filter === 'Menunggu Logistik') return item.status_code === 'WAITING_LOGISTIK' || item.status_code === 'REVISION_LOGISTIK'
     if (filter === 'Disetujui') return item.status_code === 'APPROVED_LOGISTIK' || item.status_code === 'ONGOING' || item.status_code === 'RETURN_REPORTED'
-    if (filter === 'Ditolak') return item.status_code === 'REJECTED_PEMBINA' || item.status_code === 'REJECTED_LOGISTIK' || item.status_code === 'CANCELLED' || item.status_code === 'EXPIRED'
-    return item.status_code === 'COMPLETED'
+    return false
   }
 
-  useEffect(() => {
-    if (section !== 'riwayat') return
-    let active = true
-    apiListHistory('limit=100')
-      .then((items) => {
-        if (active) setHistoryRecords(items)
-      })
-      .catch(() => {
-        if (active) setHistoryRecords(null)
-      })
-    return () => { active = false }
-  }, [section])
-
-  const sourceApplications = section === 'riwayat' && Array.isArray(historyRecords)
-    ? historyRecords
-    : submittedApplications
-
-  const filtered = sourceApplications.filter((x) => (
+  const activeApplications = submittedApplications.filter(x => !terminalStatuses.has(x.status_code))
+  const filtered = activeApplications.filter((x) => (
     statusMatch(x)
     && (!dateStart || (x.event?.date || '') >= dateStart)
     && (!dateEnd || (x.event?.date || '') <= dateEnd)
@@ -451,14 +437,45 @@ export default function PeminjamWorkspacePage({ section }) {
     )
   }
 
-  if (section === 'pengajuan' || section === 'riwayat') {
+  if (section === 'pengajuan') {
+    const resetFilters = () => {
+      setQuery('')
+      setDraftFilter('Semua')
+      setDraftStart('')
+      setDraftEnd('')
+      setFilter('Semua')
+      setDateStart('')
+      setDateEnd('')
+    }
     return (
       <div className="workflow-page">
         <header className="workflow-heading">
-          <p className="eyebrow">{section === 'pengajuan' ? 'PEMANTAUAN' : 'TRANSAKSI'}</p>
+          <p className="eyebrow">PEMANTAUAN</p>
           <h1>{titleMap[section]}</h1>
-          <p className="page-description">Daftar transaksi peminjaman Anda dari sistem kampus.</p>
+          <p className="page-description">Pantau pengajuan dan peminjaman yang masih berjalan.</p>
         </header>
+        {dataLoading ? <p role="status">Memuat peminjaman...</p> : dataError && !activeApplications.length ? (
+          <section className="loan-empty" role="alert">
+            <h2>Peminjaman gagal dimuat</h2>
+            <Button onClick={() => window.location.reload()}>Coba lagi</Button>
+          </section>
+        ) : !activeApplications.length ? (
+          <section className="loan-empty">
+            <ClipboardList size={28} strokeWidth={1.8} aria-hidden="true" />
+            <div className="loan-empty__copy">
+              <h2>Belum ada peminjaman aktif</h2>
+              <p>Ajukan peminjaman ruangan atau barang sesuai kebutuhan kegiatan Anda.</p>
+            </div>
+            <div className="loan-empty__actions">
+              <Link className="ui-button ui-button--primary" to="/peminjam/ajukan">
+                <Plus size={17} aria-hidden="true" /> Ajukan peminjaman
+              </Link>
+              <Link className="loan-empty__history" to="/peminjam/riwayat">
+                <History size={15} aria-hidden="true" /> Lihat riwayat
+              </Link>
+            </div>
+          </section>
+        ) : <>
         <label className="workspace-search">
           <Search size={17} />
           <input aria-label="Cari nama kegiatan atau ruangan" placeholder="Cari kegiatan, ruangan, atau nomor" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -471,7 +488,7 @@ export default function PeminjamWorkspacePage({ section }) {
           end={draftEnd}
           setEnd={setDraftEnd}
           onApply={() => { setFilter(draftFilter); setDateStart(draftStart); setDateEnd(draftEnd) }}
-          onReset={() => { setQuery(''); setDraftFilter('Semua'); setDraftStart(''); setDraftEnd(''); setFilter('Semua'); setDateStart(''); setDateEnd('') }}
+          onReset={resetFilters}
         />
         <div className="status-list">
           {filtered.length ? filtered.map((x) => (
@@ -485,44 +502,35 @@ export default function PeminjamWorkspacePage({ section }) {
               </span>
             </button>
           )) : (
-            <Card><h2>Tidak ada transaksi ditemukan</h2><p>Belum ada pengajuan atau ubah filter pencarian.</p></Card>
+            <section className="loan-empty">
+              <Search size={24} aria-hidden="true" />
+              <h2>Peminjaman tidak ditemukan</h2>
+              <p>Coba kata kunci lain atau hapus filter.</p>
+              <Button variant="secondary" onClick={resetFilters}>Hapus pencarian dan filter</Button>
+            </section>
           )}
         </div>
+        </>}
       </div>
     )
   }
 
   if (section === 'notifikasi') {
     return (
-      <div className="workflow-page">
-        <Back to={location.state?.from || '/peminjam'} />
-        <header className="workflow-heading"><p className="eyebrow">PEMBARUAN</p><h1>Notifikasi</h1></header>
-        <div className="workspace-actions">
-          <Button variant="secondary" onClick={markAllNotificationsRead}><CheckCheck size={16} />Tandai semua dibaca</Button>
-        </div>
-        <div className="status-list">
-          {visibleNotifications.length ? visibleNotifications.map((n) => (
-            <button
-              className={`workspace-record ${n.read ? 'is-read' : ''}`}
-              key={n.id}
-              onClick={() => {
-                markNotificationRead(n)
-                navigate(`/peminjam/notifikasi/${n.id}`, { state: { from: location.pathname } })
-              }}
-            >
-              <span className="workspace-record__icon"><Bell size={18} /></span>
-              <span className="workspace-record__body">
-                <strong>{n.title}</strong>
-                <small>{n.body}</small>
-                <small>{n.category} · {n.date} · {n.read ? 'Dibaca' : 'Belum dibaca'}</small>
-              </span>
-              {!n.read && <span className="notification-dot" />}
-            </button>
-          )) : (
-            <Card><h2>Tidak ada notifikasi yang tampil</h2><p>Belum ada notifikasi baru atau aktifkan preferensi notifikasi.</p></Card>
-          )}
-        </div>
-      </div>
+      <NotificationInbox
+        notifications={visibleNotifications}
+        notificationLoading={dataLoading}
+        notificationError={dataError}
+        markNotificationRead={markNotificationRead}
+        backTo={location.state?.from || '/peminjam'}
+        onOpen={item => navigate(`/peminjam/notifikasi/${item.id}`, { state: { from: location.pathname } })}
+      >
+        {visibleNotifications.some(item => !item.read) && (
+          <button className="notification-read-all" type="button" onClick={markAllNotificationsRead}>
+            <CheckCheck size={16} aria-hidden="true" /> Tandai semua dibaca
+          </button>
+        )}
+      </NotificationInbox>
     )
   }
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bell, ClipboardCheck, ClipboardList, Database, House, UserRound } from 'lucide-react'
+import { ClipboardCheck, ClipboardList, Database, House, UserRound } from 'lucide-react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
-import Brand from './Brand.jsx'
+import DashboardHeader from './DashboardHeader.jsx'
 import PageContainer from './PageContainer.jsx'
 import Modal from '../ui/Modal.jsx'
 import Button from '../ui/Button.jsx'
@@ -282,18 +282,10 @@ function LogistikLayout() {
 
   return (
     <div className="app-shell app-shell--logistik">
-      <header className="app-header dashboard-header logistik-header">
-        <Brand to="/logistik" />
-        <div className="dashboard-header__actions">
-          <Link aria-label={`Notifikasi, ${notificationCount} belum dibaca`} className="dashboard-notification" title="Notifikasi Logistik" to="/logistik/notifikasi">
-            <Bell size={20} aria-hidden="true" />
-            {notificationCount > 0 && <span className="dashboard-notification__count">{notificationCount > 99 ? '99+' : notificationCount}</span>}
-          </Link>
-        </div>
-      </header>
+      <DashboardHeader home="/logistik" notificationCount={notificationCount} />
       {(pullDistance > 8 || isRefreshing) && <div aria-label={isRefreshing ? 'Memuat ulang' : 'Tarik untuk memuat ulang'} className={`pull-refresh-indicator${isRefreshing ? ' is-refreshing' : ''}`} style={{ '--pull-distance': `${isRefreshing ? 0 : pullDistance}px` }}><span className="pull-refresh-spinner" /></div>}
       <PageContainer className="logistik-main"><Outlet context={context} /></PageContainer>
-      <nav aria-label="Navigasi Logistik" className="logistik-bottom-nav">
+      <nav aria-label="Navigasi Logistik" className="peminjam-bottom-nav">
         {navItems.map(([to, label, Icon], index) => {
           const path = location.pathname
           const active = index === 0
@@ -309,7 +301,7 @@ function LogistikLayout() {
             <Link
               aria-current={active ? 'page' : undefined}
               aria-label={index === 2 && pendingApplicationCount ? `${label}, ${pendingApplicationCount} belum ditindaklanjuti` : label}
-              className={`logistik-bottom-nav__link${active ? ' is-active' : ''}`}
+              className={`peminjam-bottom-nav__link${active ? ' is-active' : ''}`}
               key={to}
               to={to}
             >

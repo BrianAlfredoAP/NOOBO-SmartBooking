@@ -259,7 +259,7 @@ export async function apiListAllLoanRequests(limit = 100) {
 
 export async function apiListHistory(params = 'limit=100') {
   const res = await apiRequest(`/history?${params}`)
-  return res.data || []
+  return res
 }
 
 export async function apiGetLogisticsRequestDetail(id) {

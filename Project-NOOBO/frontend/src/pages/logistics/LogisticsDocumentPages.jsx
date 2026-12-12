@@ -38,7 +38,6 @@ export function DocumentList({ ctx, detail = false }) {
 
   return (
     <div className="logistik-page">
-      <BackLink to="/logistik" label="Beranda" />
       <PageTitle eyebrow="ARSIP DOKUMEN" title="Dokumen Peminjaman & Pengembalian" description="Daftar dokumen SBP dan laporan pengembalian SBPG." />
       <section className="logistik-section">
         <div className="logistik-section__title"><h2>SBP · Surat Bukti Peminjaman</h2></div>
@@ -346,7 +345,6 @@ export function ReturnList({ ctx, detail = false }) {
 
   return (
     <div className="logistik-page logistik-returns-page">
-      <BackLink to="/logistik" label="Beranda" />
       <PageTitle eyebrow="FASILITAS KEMBALI" title="Pemeriksaan & Pengembalian" description="Tinjau laporan SBPG dan catat hasil pemeriksaan fasilitas." />
       <label className="workspace-search">
         <Search size={17} />
