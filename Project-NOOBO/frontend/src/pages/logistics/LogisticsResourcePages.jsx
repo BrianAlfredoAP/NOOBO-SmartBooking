@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { ArrowRight, Boxes, Building2, ChevronRight, ClipboardCheck, ClipboardList, Package, PackageCheck, Plus, Search, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowRight, Boxes, Building2, ChevronRight, ClipboardCheck, ClipboardList, ImagePlus, Package, PackageCheck, Plus, Search, Trash2, X } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
 import Badge from '../../components/ui/Badge.jsx'
@@ -121,12 +121,21 @@ export function DataHome() {
 
 export function ResourceEditor({ kind, initialValue, onSave, onClose }) {
   const isRoom = kind === 'room'
+  const resourceLabel = isRoom ? 'ruangan' : 'inventaris'
   const stages = isRoom ? roomStages : inventoryStages
   const [step, setStep] = useState(0)
   const [errors, setErrors] = useState({})
-  const [form, setForm] = useState(() => initialValue || (isRoom
+  const [form, setForm] = useState(() => initialValue
+    ? { ...initialValue, photo: initialValue.photoPath || initialValue.photo || '' }
+    : (isRoom
     ? { name: '', code: '', building: '', floor: '', category: '', capacity: '', equipment: [], available: true, condition: 'Baik', description: '', photo: '' }
     : { name: '', category: '', code: '', stock: '', unit: 'unit', condition: 'Baik', location: 'Gudang Logistik', available: true, description: '', photo: '' }))
+  const [photoFile, setPhotoFile] = useState(null)
+  const [photoPreview, setPhotoPreview] = useState(() => initialValue?.photo || '')
+
+  useEffect(() => () => {
+    if (photoPreview.startsWith('blob:')) URL.revokeObjectURL(photoPreview)
+  }, [photoPreview])
 
   const update = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }))
@@ -140,6 +149,7 @@ export function ResourceEditor({ kind, initialValue, onSave, onClose }) {
       if (!isRoom && !form.category?.trim()) next.category = 'Kategori wajib diisi.'
       if (isRoom && !form.code?.trim()) next.code = 'Kode ruang wajib diisi.'
       if (isRoom && !form.building?.trim()) next.building = 'Gedung wajib diisi.'
+      if (!form.photo && !photoFile) next.photo = `Foto ${resourceLabel} wajib ditambahkan.`
     }
     if (step === 1) {
       if (isRoom && (!Number.isInteger(Number(form.capacity)) || Number(form.capacity) < 1)) next.capacity = 'Kapasitas harus bilangan positif.'
@@ -152,7 +162,7 @@ export function ResourceEditor({ kind, initialValue, onSave, onClose }) {
   const advance = () => {
     if (!validate()) return
     if (step < stages.length - 1) setStep(step + 1)
-    else onSave({ ...form, capacity: Number(form.capacity) || 0, stock: Number(form.stock) || 0 })
+    else onSave({ ...form, photoFile, capacity: Number(form.capacity) || 0, stock: Number(form.stock) || 0 })
   }
 
   const toggleEquipment = (value) => update('equipment', form.equipment.includes(value) ? form.equipment.filter((item) => item !== value) : [...form.equipment, value])
@@ -169,7 +179,7 @@ export function ResourceEditor({ kind, initialValue, onSave, onClose }) {
                 <>
                   <Input aria-label="Kode ruangan" error={errors.code} onChange={(event) => update('code', event.target.value)} placeholder="Kode ruangan" required value={form.code} />
                   <Input aria-label="Gedung" error={errors.building} onChange={(event) => update('building', event.target.value)} placeholder="Nama gedung" required value={form.building} />
-                  <Input aria-label="Lantai" onChange={(event) => update('floor', event.target.value)} placeholder="Lantai" value={form.floor} />
+                  <Input aria-label="Lt." onChange={(event) => update('floor', event.target.value)} placeholder="Lt." value={form.floor} />
                   <Input aria-label="Kategori ruangan" onChange={(event) => update('category', event.target.value)} placeholder="Kategori ruangan" value={form.category} />
                 </>
               ) : (
@@ -180,6 +190,54 @@ export function ResourceEditor({ kind, initialValue, onSave, onClose }) {
                   <Input aria-label="Lokasi penyimpanan" onChange={(event) => update('location', event.target.value)} placeholder="Lokasi penyimpanan" value={form.location} />
                 </>
               )}
+              <div className="form-field">
+                <span className="form-field__label">Foto {resourceLabel} <span aria-hidden="true">*</span></span>
+                <label className="logistik-photo-upload">
+                  <ImagePlus size={17} aria-hidden="true" />
+                  <span>{photoFile ? 'Ganti foto' : photoPreview ? 'Ganti foto' : 'Tambahkan foto'}</span>
+                  <input
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-label={`Tambahkan foto ${resourceLabel}`}
+                    aria-required="true"
+                    onClick={(event) => { event.currentTarget.value = '' }}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0]
+                      if (!file) return
+                      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                        setErrors((current) => ({ ...current, photo: 'Pilih foto berformat JPG, PNG, atau WebP.' }))
+                        event.target.value = ''
+                        return
+                      }
+                      if (file.size > 5 * 1024 * 1024) {
+                        setErrors((current) => ({ ...current, photo: 'Ukuran foto maksimal 5 MB.' }))
+                        event.target.value = ''
+                        return
+                      }
+                      setErrors((current) => ({ ...current, photo: '' }))
+                      setPhotoFile(file)
+                      setPhotoPreview(URL.createObjectURL(file))
+                    }}
+                    type="file"
+                  />
+                </label>
+                <small className="logistik-photo-hint">JPG, PNG, atau WebP · Maksimal 5 MB</small>
+                {errors.photo && <p className="form-field__message form-field__message--error">{errors.photo}</p>}
+                {photoPreview && (
+                  <div className="logistik-photo-preview-wrap">
+                    <img alt={`Pratinjau foto ${form.name || resourceLabel}`} className="logistik-photo-preview" src={photoPreview} />
+                    <button
+                      aria-label={`Hapus foto ${resourceLabel}`}
+                      className="logistik-photo-remove"
+                      onClick={() => {
+                        setPhotoFile(null)
+                        setPhotoPreview('')
+                        update('photo', '')
+                      }}
+                      type="button"
+                    ><X size={15} /></button>
+                  </div>
+                )}
+              </div>
             </>
           )}
           {step === 1 && (
@@ -227,9 +285,10 @@ export function ResourceEditor({ kind, initialValue, onSave, onClose }) {
           )}
           {step === 2 && (
             <Card className="logistik-confirm-card">
+              {isRoom && photoPreview && <img alt={`Foto ${form.name}`} className="logistik-photo-preview" src={photoPreview} />}
               <h3>Konfirmasi data</h3>
               <InfoRows rows={isRoom
-                ? [['Nama', form.name], ['Kode', form.code], ['Lokasi', `${form.building}${form.floor ? ` · lantai ${form.floor}` : ''}`], ['Kapasitas', `${form.capacity} orang`], ['Fasilitas', form.equipment.join(', ') || 'Belum dipilih'], ['Kondisi', form.condition]]
+                ? [['Nama', form.name], ['Kode', form.code], ['Lokasi', `${form.building}${form.floor ? ` · Lt. ${form.floor}` : ''}`], ['Kapasitas', `${form.capacity} orang`], ['Fasilitas', form.equipment.join(', ') || 'Belum dipilih'], ['Kondisi', form.condition]]
                 : [['Barang', form.name], ['Kategori', form.category], ['Stok', `${form.stock} ${form.unit}`], ['Kondisi', form.condition], ['Lokasi', form.location]]}
               />
             </Card>
@@ -318,7 +377,7 @@ export function ResourceList({ kind, ctx }) {
               {item.photo ? <img alt="" className="logistik-resource-photo" src={item.photo} /> : <span className="logistik-row-icon">{isRoom ? <Building2 size={19} /> : <Package size={19} />}</span>}
               <div>
                 <h2>{item.name}</h2>
-                <p>{isRoom ? `${item.building}${item.floor ? ` · lantai ${item.floor}` : ''} · ${item.capacity} orang` : `${item.category} · stok ${item.stock} ${item.unit}`}</p>
+                <p>{isRoom ? `${item.building}${item.floor ? ` · Lt. ${item.floor}` : ''} · ${item.capacity} orang` : `${item.category} · stok ${item.stock} ${item.unit}`}</p>
                 <small>{isRoom ? item.code : item.location}</small>
                 <StatusBadge status={item.available ? item.condition : 'Tidak tersedia'} />
               </div>
@@ -363,13 +422,13 @@ export function ResourceDetail({ kind, ctx }) {
       <Card className="logistik-detail-card">
         {item.photo ? <img alt={`Foto ${item.name}`} className="logistik-detail-photo" src={item.photo} /> : <span className="logistik-detail-icon">{isRoom ? <Building2 size={26} /> : <Package size={26} />}</span>}
         <InfoRows rows={isRoom
-          ? [['Kode ruangan', item.code], ['Gedung', item.building], ['Lantai', item.floor], ['Kategori', item.category], ['Kapasitas', `${item.capacity} orang`], ['Fasilitas bawaan', item.equipment.join(', ')], ['Kondisi', item.condition], ['Status', item.available ? 'Tersedia' : 'Tidak tersedia'], ['Deskripsi', item.description]]
+          ? [['Kode ruangan', item.code], ['Gedung', item.building], ['Lt.', item.floor], ['Kategori', item.category], ['Kapasitas', `${item.capacity} orang`], ['Fasilitas bawaan', item.equipment.join(', ')], ['Kondisi', item.condition], ['Status', item.available ? 'Tersedia' : 'Tidak tersedia'], ['Deskripsi', item.description]]
           : [['Kode inventaris', item.code || item.id], ['Kategori', item.category], ['Stok', `${item.stock} ${item.unit}`], ['Kondisi', item.condition], ['Lokasi', item.location], ['Status', item.available ? 'Tersedia' : 'Tidak tersedia'], ['Deskripsi', item.description]]}
         />
       </Card>
       <div className="logistik-detail-actions">
         <Button onClick={() => navigate(`/logistik/${isRoom ? 'ruangan' : 'inventaris'}`, { state: { editId: item.id } })} variant="secondary">Ubah Data</Button>
-        <Button onClick={() => navigate(-1)} variant="tertiary">Kembali ke daftar</Button>
+        <Button onClick={() => navigate(-1)} variant="secondary">Kembali ke daftar</Button>
       </div>
     </div>
   )

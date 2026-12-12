@@ -19,6 +19,7 @@ import {
   apiRequest,
   apiSubmitInspection,
   apiSubmitLogisticsDecision,
+  apiUploadResourcePhoto,
 } from '../../api/client.js'
 
 const navItems = [
@@ -170,7 +171,10 @@ function LogistikLayout() {
 
   const saveResource = async (kind, item, existingId) => {
     const room = kind === 'room'
-    const safePhoto = typeof item.photo === 'string' && item.photo.length > 0 && item.photo.length <= 255 ? item.photo : undefined
+    const photoPath = item.photoFile
+      ? await apiUploadResourcePhoto(item.photoFile, room ? 'room' : 'inventory')
+      : item.photo
+    const safePhoto = typeof photoPath === 'string' && photoPath.length <= 255 ? photoPath : undefined
     const payload = room
       ? {
           nama_ruangan: item.name,
@@ -183,7 +187,7 @@ function LogistikLayout() {
           ...(item.floor ? { lantai: item.floor } : {}),
           ...(Array.isArray(item.equipment) ? { fasilitas: item.equipment } : {}),
           ...(item.description ? { deskripsi: item.description } : {}),
-          ...(safePhoto ? { foto: safePhoto } : {}),
+          ...(safePhoto !== undefined ? { foto: safePhoto } : {}),
         }
       : {
           nama_logistik: item.name,
