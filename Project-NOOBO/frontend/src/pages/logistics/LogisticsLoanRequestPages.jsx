@@ -184,7 +184,7 @@ export function RequestDetail({ ctx }) {
           <InfoRows rows={[
             ['Ruangan dipilih', item.room?.name],
             ['Gedung / Lokasi', item.room?.building],
-            ['Lantai', item.room?.floor],
+            ['Lt.', item.room?.floor],
             ['Kapasitas', `${item.room?.capacity ?? '-'} orang`],
             ['Kondisi', item.room?.condition || 'Baik'],
           ]} />
