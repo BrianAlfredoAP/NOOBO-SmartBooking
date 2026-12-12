@@ -17,7 +17,7 @@ function Time24Input({ label, value, onChange, error = '', id, required = false,
 
   const handleBlur = () => {
     if (draft && !isValidTime24(draft)) {
-      setFormatError('Masukkan waktu lengkap dalam format HH:mm, misalnya 13:30.')
+      setFormatError('Isi waktu dengan format HH:mm, contoh 13:30.')
     }
   }
 
