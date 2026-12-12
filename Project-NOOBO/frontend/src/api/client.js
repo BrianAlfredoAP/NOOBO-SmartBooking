@@ -46,7 +46,8 @@ async function tryRefreshToken() {
 
 export async function apiRequest(path, { method = 'GET', body, auth = true, retry = true } = {}) {
   const headers = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
+  if (body !== undefined && !isFormData) headers['Content-Type'] = 'application/json'
   const accessToken = sessionStorage.getItem(ACCESS_KEY)
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`
 
@@ -55,7 +56,7 @@ export async function apiRequest(path, { method = 'GET', body, auth = true, retr
     response = await fetch(`${API_PREFIX}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     })
   } catch {
     throw new Error('Layanan backend tidak dapat dihubungi. Pastikan server backend berjalan.')
@@ -97,6 +98,14 @@ export async function apiLogin(email, password) {
   const session = await apiRequest('/auth/login', { method: 'POST', auth: false, body: { email, password } })
   saveTokens(session)
   return session.user
+}
+
+export async function apiUploadResourcePhoto(file, kind) {
+  const body = new FormData()
+  body.append('foto', file)
+  const path = kind === 'room' ? '/rooms/photos' : '/logistic-items/photos'
+  const response = await apiRequest(path, { method: 'POST', body })
+  return response.data?.foto || ''
 }
 
 export async function apiLogout() {
@@ -209,8 +218,11 @@ export async function apiDownloadSbpPdf(id, nomorSbp) {
   const anchor = document.createElement('a')
   anchor.href = url
   anchor.download = `${nomorSbp || `SBP-${id}`}.pdf`
+  anchor.style.display = 'none'
+  document.body.append(anchor)
   anchor.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  anchor.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
 
 export async function apiListNotifications() {
@@ -297,7 +309,13 @@ function parseList(value) {
   }
 }
 
+function getUploadedPhotoUrl(photo) {
+  if (!photo || /^(https?:|blob:|data:)/i.test(photo)) return photo || ''
+  return photo.startsWith('/uploads/') ? `${API_PREFIX}${photo}` : photo
+}
+
 export function mapRoomFromApi(room) {
+  const photoPath = room.foto || ''
   return {
     id: String(room.id_ruangan),
     name: room.nama_ruangan,
@@ -310,11 +328,13 @@ export function mapRoomFromApi(room) {
     available: Boolean(room.status_aktif),
     condition: room.kondisi_fasilitas || 'Baik',
     description: room.deskripsi || '',
-    photo: room.foto || '',
+    photo: getUploadedPhotoUrl(photoPath),
+    photoPath,
   }
 }
 
 export function mapInventoryFromApi(item) {
+  const photoPath = item.foto || ''
   return {
     id: String(item.id_logistik),
     name: item.nama_logistik,
@@ -326,7 +346,8 @@ export function mapInventoryFromApi(item) {
     available: Boolean(item.status_aktif),
     condition: item.kondisi_fasilitas || 'Baik',
     description: item.deskripsi || '',
-    photo: item.foto || '',
+    photo: getUploadedPhotoUrl(photoPath),
+    photoPath,
   }
 }
 
