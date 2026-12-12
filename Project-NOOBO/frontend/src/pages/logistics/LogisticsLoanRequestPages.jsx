@@ -31,7 +31,6 @@ export function RequestList({ ctx }) {
 
   return (
     <div className="logistik-page">
-      <BackLink to="/logistik" label="Beranda" />
       <PageTitle eyebrow="TRANSAKSI PEMINJAMAN" title="Pengajuan Peminjaman" description="Periksa pengajuan yang masuk dan proses setelah persetujuan Pembina." />
       <label className="workspace-search">
         <Search size={17} />

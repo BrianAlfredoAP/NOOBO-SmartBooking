@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Bell, CalendarCheck, ChevronDown, ChevronRight, CircleHelp, ClipboardList, FileCheck2, FileQuestion, Info, LogOut, PackageCheck, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowLeft, Bell, CalendarCheck, ChevronDown, ChevronRight, CircleHelp, ClipboardList, FileCheck2, FileQuestion, Info, LogOut, PackageCheck, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router'
 import AboutBrand from '../../components/layout/AboutBrand.jsx'
 import Badge from '../../components/ui/Badge.jsx'
@@ -126,12 +126,9 @@ export default function PeminjamProfilePage({ section }) {
   }
 
   return (
-    <div className="workflow-page borrower-account">
-      <header className="workflow-heading borrower-account-heading">
-        <h1>Profil Saya</h1>
-        <Button onClick={openEdit} type="button" variant="secondary">Ubah Profil</Button>
-      </header>
-      <Card className="profile-card borrower-identity">
+    <div className="workflow-page account-page">
+      <header className="workflow-heading"><p className="eyebrow">AKUN PEMINJAM</p><h1>Profil Saya</h1></header>
+      <Card className="profile-card">
         <div aria-hidden="true" className="dashboard-avatar">{profile.initials || 'PM'}</div>
         <div className="profile-identity"><h2>{profile.name}</h2><p>Mahasiswa · Peminjam</p></div>
         <dl className="confirmation-details profile-readonly">
@@ -142,6 +139,9 @@ export default function PeminjamProfilePage({ section }) {
       </Card>
       <section className="profile-menu">
         <h2>Pengaturan &amp; informasi</h2>
+        <button className="profile-menu-card" onClick={openEdit} type="button">
+          <UserRound size={19} /><span><strong>Ubah Profil</strong><small>Perbarui nama dan nomor WhatsApp.</small></span><ChevronRight size={18} aria-hidden="true" />
+        </button>
         {[
           [Bell, 'Preferensi Notifikasi', 'Atur jenis pembaruan yang ditampilkan.', '/peminjam/profil/notifikasi'],
           [CircleHelp, 'Bantuan & Kontak', 'Panduan penggunaan dan pertanyaan umum.', '/peminjam/profil/bantuan'],

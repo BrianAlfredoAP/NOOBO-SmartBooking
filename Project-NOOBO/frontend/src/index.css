@@ -136,7 +136,8 @@ select:focus-visible {
   #root { box-shadow: 0 0 32px rgb(24 43 66 / 7%); }
 }
 
-.app-shell--peminjam {
+.app-shell--peminjam,
+.app-shell--logistik {
   display: flex;
   flex-direction: column;
   background: var(--noobo-background);
@@ -322,11 +323,6 @@ select:focus-visible {
   line-height: 1.65;
 }
 
-.app-shell--logistik {
-  display: flex;
-  flex-direction: column;
-}
-
 .logistik-header {
   position: relative;
   z-index: 5;
@@ -349,9 +345,7 @@ select:focus-visible {
   padding: 8px 0;
 }
 
-.logistik-main {
-  width: calc(100% - 36px);
-}
+
 
 .peminjam-bottom-nav {
   position: fixed;
@@ -1394,11 +1388,11 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
 .demo-disclaimer { display: none; }
 
 /* FSK, recommendation, and FPP workflow */
-.app-shell--peminjam .app-main:has(> .workflow-page > .workflow-back-link:first-child) {
+.page-container:has(> :is(.workflow-page, .logistik-page) > .workflow-back-link:first-child) {
   padding-top: 6px;
 }
 
-.workflow-page > .workflow-back-link:first-child {
+:is(.workflow-page, .logistik-page) > .workflow-back-link:first-child {
   min-height: 32px;
   margin-bottom: -6px;
 }
@@ -1606,7 +1600,7 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
   padding-bottom: calc(98px + env(safe-area-inset-bottom));
 }
 .app-shell--peminjam .workflow-page:has(> .workspace-search),
-.app-shell--peminjam .borrower-account { gap: 12px; }
+.logistik-page:has(.workspace-search) { gap: 12px; }
 .app-shell--peminjam .workflow-page > :is(.transaction-filters, .document-filter) {
   margin-block: 0;
 }
@@ -1652,74 +1646,11 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
 .profile-card { grid-template-columns:52px minmax(0,1fr); }
 .profile-card .profile-readonly,.profile-card .demo-disclaimer { grid-column:1/-1; }
 
-.profile-card.borrower-identity {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  text-align: center;
-  gap: 12px;
-  padding: 8px 0 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.borrower-identity > .dashboard-avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  font-size: 21px;
-  background: #edf0f2;
-  color: #37414b;
-}
-.borrower-identity .profile-identity h2 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.borrower-identity .profile-readonly {
-  display: grid;
-  width: 100%;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  gap: 16px;
-  text-align: left;
-  margin: 8px 0 0;
-  padding: 16px;
-  background: white;
-  border: 1px solid #e2e5e8;
-  border-radius: 12px;
-}
-.borrower-identity .profile-readonly > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 4px;
-}
-.borrower-identity .profile-readonly dd { overflow-wrap: anywhere; }
-.borrower-identity > .form-feedback { grid-column: 1 / -1; }
-.workflow-heading.borrower-account-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-.borrower-account-heading .ui-button {
-  width: auto;
-  min-height: 44px;
-  white-space: nowrap;
-  color: #37414b;
-  border-color: #cdd2d7;
-}
-.borrower-account .profile-menu { gap: 0; }
-.borrower-account .profile-menu h2 { margin-bottom: 8px; }
-.borrower-account .profile-menu-card {
-  border: 0;
-  border-bottom: 1px solid #dce0e4;
-  border-radius: 0;
-  background: transparent;
-}
-.borrower-account .profile-menu-card:hover { background: #eff1f3; }
-.borrower-account .profile-menu-card > svg { color: #505962; }
+.account-page .profile-card { border-radius: 8px; }
+.account-page .profile-identity { min-width: 0; overflow-wrap: anywhere; }
+.account-page .profile-readonly dd { overflow-wrap: anywhere; }
+.account-page .form-feedback { grid-column: 1 / -1; }
+button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 .profile-menu { gap:9px; }
 .profile-menu > h2 { margin:3px 0 2px; font-size:14px; }
 .profile-menu-card { min-height:66px; gap:12px; padding:11px 13px; }
@@ -1795,14 +1726,14 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
 .stage-progress li small { max-width:100%; color:inherit; font-size:9px; line-height:1.3; }
 .stage-progress li.is-current { color:var(--noobo-navy); }
 
-.app-shell--logistik { padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
-.logistik-main { padding-top:25px; padding-bottom:calc(18px + env(safe-area-inset-bottom)); }
-.logistik-bottom-nav { position:fixed; z-index:10; bottom:max(8px,env(safe-area-inset-bottom)); left:50%; display:grid; width:min(calc(100vw - 24px),416px); min-height:64px; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:center; padding:6px 7px; transform:translateX(-50%); border:1px solid var(--noobo-border); border-radius:16px; background:rgb(255 255 255 / 98%); box-shadow:0 5px 18px rgb(25 43 69 / 8%); }
-.logistik-bottom-nav__link { display:grid; min-width:0; min-height:48px; align-content:center; justify-items:center; gap:4px; border-radius:7px; color:var(--noobo-muted); font-size:9px; text-decoration:none; }
-.logistik-bottom-nav__link.is-active { background:var(--noobo-light); color:var(--noobo-navy); font-weight:650; }
-.logistik-page { display:grid; min-width:0; gap:16px; padding-bottom:8px; }
+.app-shell--logistik .logistik-main {
+  padding-top: 16px;
+  padding-bottom: calc(76px + max(8px, env(safe-area-inset-bottom)));
+}
+.logistik-main > .workflow-page { padding-bottom: 0; }
+.logistik-page { display:grid; min-width:0; gap:16px; padding-bottom:0; }
 .app-shell--logistik .ui-card { border-radius:8px; }
-.logistik-page > .workflow-heading { margin-bottom:0; }
+
 .logistik-greeting { display:flex; align-items:center; gap:11px; padding:2px 0; }
 .logistik-greeting > div { display:grid; gap:3px; }
 .logistik-greeting strong { font-size:13px; }
@@ -1824,11 +1755,11 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
 .logistik-data-option small { align-self:start; color:var(--noobo-muted); font-size:11px; }
 .logistik-data-option > svg { grid-column:3; grid-row:1 / span 2; color:var(--noobo-muted); }
 .logistik-data-option:hover,.logistik-list-row:hover,.logistik-request-card:hover { border-color:#b9c8d7; }
-.logistik-bottom-nav { bottom:0; min-height:70px; padding:5px 5px max(5px,env(safe-area-inset-bottom)); border-radius:14px 14px 0 0; }
+@media (max-width: 380px) {
+  .app-shell--logistik .peminjam-bottom-nav__link { font-size: 9px; letter-spacing: -0.025em; }
+}
 .logistik-bottom-nav__icon { position:relative; display:grid; place-items:center; }
 .logistik-nav-badge { position:absolute; top:-8px; right:-10px; display:grid; min-width:16px; height:16px; place-items:center; padding:0 4px; border:1.5px solid var(--noobo-white); border-radius:999px; background:var(--noobo-blue); color:var(--noobo-white); font-size:9px; font-weight:700; line-height:1; }
-.logistik-bottom-nav__link { min-height:55px; gap:3px; font-size:9px; }
-.logistik-bottom-nav__link.is-active { background:transparent; color:var(--noobo-blue); }
 .logistik-photo-preview { width:100%; max-height:150px; object-fit:cover; border-radius:8px; }
 .logistik-photo-upload { display:inline-flex; width:fit-content; min-height:38px; align-items:center; gap:7px; padding:7px 11px; border:1px solid var(--noobo-border); border-radius:7px; background:var(--noobo-white); color:var(--noobo-blue); font-size:12px; font-weight:600; cursor:pointer; }
 .logistik-photo-upload:focus-within { outline:2px solid var(--noobo-blue); outline-offset:2px; }
@@ -2044,9 +1975,6 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
 .app-shell--logistik .simulation-stamp { font-size:11px; }
 .app-shell--logistik .demo-disclaimer { font-size:11px; }
 @media (max-width:360px) {
-  .logistik-main { width:calc(100% - 28px); }
-  .logistik-bottom-nav { width:calc(100vw - 14px); padding-inline:4px; }
-  .logistik-bottom-nav__link { font-size:8px; }
   .logistik-detail-actions { grid-template-columns:1fr; }
   .logistik-resource-actions .ui-button { font-size:9px; }
   .stage-progress li small { font-size:8px; }
@@ -2191,7 +2119,7 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
   html { overflow-y:visible !important; }
   body { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
   .app-shell--logistik .logistik-header,
-  .app-shell--logistik .logistik-bottom-nav,
+  .app-shell--logistik .peminjam-bottom-nav,
   .app-shell--peminjam .app-header,
   .app-shell--peminjam .peminjam-bottom-nav { display:none !important; }
   .app-shell--logistik .logistik-main { width:100% !important; margin:0 !important; padding:0 !important; }
@@ -2282,14 +2210,27 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
 /* Logistik interaction refinements */
 .logistik-header .dashboard-notification { transition:transform .16s ease; }
 .logistik-header .dashboard-notification:active { transform:scale(.94); }
-.logistics-notifications { gap:14px; }
-.logistics-notifications .workflow-heading { display:flex; align-items:center; gap:14px; }
+.app-shell .page-container:has(> .logistics-notifications) { padding-top: 8px; }
+.logistics-notifications { gap:12px; font-size:13px; line-height:1.5; }
+.logistics-notifications .workflow-heading { display:flex; align-items:center; gap:8px; margin:0; }
 .logistics-notifications .workflow-heading h1 { margin:0; color:var(--noobo-navy); font-size:21px; }
 .notification-back { display:inline-flex; align-items:center; gap:5px; color:var(--noobo-blue); font-size:12px; font-weight:600; text-decoration:none; }
 .logistics-notifications .notification-back { width:36px; height:36px; flex:0 0 auto; justify-content:center; border:0; border-radius:0; background:transparent; }
 .logistics-notifications .notification-back:hover { background:transparent; }
 .notification-error { margin:0; padding:10px 12px; border:1px solid #e3d8d5; border-radius:8px; background:#f4efed; color:#674b44; font-size:12px; }
-.notification-list { display:grid; gap:8px; }
+.notification-read-all {
+  display: inline-flex;
+  justify-self: end;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  background: transparent;
+  color: var(--noobo-navy);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.notification-list { display:grid; gap:8px; min-width:0; overflow-wrap:anywhere; }
 button.notification-card { display:flex; width:100%; align-items:flex-start; gap:11px; padding:13px; border:1px solid #dce4eb; border-radius:8px; background:#f0f4f7; color:var(--noobo-text); text-align:left; cursor:pointer; }
 button.notification-card > svg { flex:0 0 auto; margin-top:2px; color:#536c82; }
 button.notification-card.is-read { background:#f4f6f7; border-color:#e5e9ec; }

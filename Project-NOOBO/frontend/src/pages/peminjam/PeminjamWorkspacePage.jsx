@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Bell, CalendarDays, CheckCheck, ClipboardList, Download, History, PackageCheck, Plus, Printer, Search, XCircle } from 'lucide-react'
+import { ArrowLeft, CalendarDays, CheckCheck, ClipboardList, Download, History, PackageCheck, Plus, Printer, Search, XCircle } from 'lucide-react'
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router'
+import NotificationInbox from '../../components/layout/NotificationInbox.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Modal from '../../components/ui/Modal.jsx'
@@ -516,35 +517,20 @@ export default function PeminjamWorkspacePage({ section }) {
 
   if (section === 'notifikasi') {
     return (
-      <div className="workflow-page">
-        <Back to={location.state?.from || '/peminjam'} />
-        <header className="workflow-heading"><p className="eyebrow">PEMBARUAN</p><h1>Notifikasi</h1></header>
-        <div className="workspace-actions">
-          <Button variant="secondary" onClick={markAllNotificationsRead}><CheckCheck size={16} />Tandai semua dibaca</Button>
-        </div>
-        <div className="status-list">
-          {visibleNotifications.length ? visibleNotifications.map((n) => (
-            <button
-              className={`workspace-record ${n.read ? 'is-read' : ''}`}
-              key={n.id}
-              onClick={() => {
-                markNotificationRead(n)
-                navigate(`/peminjam/notifikasi/${n.id}`, { state: { from: location.pathname } })
-              }}
-            >
-              <span className="workspace-record__icon"><Bell size={18} /></span>
-              <span className="workspace-record__body">
-                <strong>{n.title}</strong>
-                <small>{n.body}</small>
-                <small>{n.category} · {n.date} · {n.read ? 'Dibaca' : 'Belum dibaca'}</small>
-              </span>
-              {!n.read && <span className="notification-dot" />}
-            </button>
-          )) : (
-            <Card><h2>Tidak ada notifikasi yang tampil</h2><p>Belum ada notifikasi baru atau aktifkan preferensi notifikasi.</p></Card>
-          )}
-        </div>
-      </div>
+      <NotificationInbox
+        notifications={visibleNotifications}
+        notificationLoading={dataLoading}
+        notificationError={dataError}
+        markNotificationRead={markNotificationRead}
+        backTo={location.state?.from || '/peminjam'}
+        onOpen={item => navigate(`/peminjam/notifikasi/${item.id}`, { state: { from: location.pathname } })}
+      >
+        {visibleNotifications.some(item => !item.read) && (
+          <button className="notification-read-all" type="button" onClick={markAllNotificationsRead}>
+            <CheckCheck size={16} aria-hidden="true" /> Tandai semua dibaca
+          </button>
+        )}
+      </NotificationInbox>
     )
   }
 
