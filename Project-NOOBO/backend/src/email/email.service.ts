@@ -10,6 +10,7 @@ export interface SendEmailInput {
   template: string;
   subject: string;
   text: string;
+  html?: string;
 }
 
 export interface SendEmailResult {
@@ -69,6 +70,7 @@ export class EmailService {
         to: input.to_email,
         subject: input.subject,
         text: input.text,
+        ...(input.html ? { html: input.html } : {}),
       });
       await this.repository.markSent(logId);
       if (this.logsOnly) {

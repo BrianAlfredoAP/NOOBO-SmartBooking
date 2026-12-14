@@ -2,6 +2,10 @@ import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { BusinessException } from '../common/exceptions/business.exception.js';
 import { EmailService } from '../email/email.service.js';
 import {
+  buildPembinaDecisionEmail,
+  buildPeminjamRejectedEmail,
+} from '../email/email-templates.js';
+import {
   TOKEN_STATUS,
   hashDecisionToken,
 } from '../entities/workflow/token-keputusan.entity.js';
@@ -119,38 +123,37 @@ export class ApprovalsService {
     decision: 'APPROVE' | 'REJECT',
     reason: string | null,
   ): Promise<void> {
+    const pembinaMail = buildPembinaDecisionEmail({
+      namaPembina: context.pembina.nama_pembina,
+      nomorPengajuan: context.request.nomor_pengajuan,
+      namaKegiatan: context.fsk.nama_kegiatan,
+      decision,
+      reason,
+    });
     await this.emailService.send({
       id_pengajuan: context.request.id_pengajuan,
       to_email: context.pembina.email_pembina,
       template: 'PEMBINA_DECISION_CONFIRMATION',
-      subject: `Keputusan pengajuan ${context.request.nomor_pengajuan}`,
-      text: [
-        `Yth. ${context.pembina.nama_pembina},`,
-        '',
-        `Keputusan Anda untuk pengajuan ${context.request.nomor_pengajuan} telah dicatat.`,
-        `Keputusan: ${decision === 'APPROVE' ? 'DISETUJUI' : 'DITOLAK'}`,
-        `Kegiatan: ${context.fsk.nama_kegiatan}`,
-        ...(reason ? [`Alasan: ${reason}`] : []),
-        '',
-        'Terima kasih.',
-      ].join('\n'),
+      subject: pembinaMail.subject,
+      text: pembinaMail.text,
+      html: pembinaMail.html,
     });
 
     if (decision !== 'REJECT') return;
 
+    const peminjamMail = buildPeminjamRejectedEmail({
+      namaPeminjam: context.peminjam.nama,
+      nomorPengajuan: context.request.nomor_pengajuan,
+      namaKegiatan: context.fsk.nama_kegiatan,
+      reason,
+    });
     await this.emailService.send({
       id_pengajuan: context.request.id_pengajuan,
       to_email: context.peminjam.email,
       template: 'PEMINJAM_REQUEST_REJECTED',
-      subject: `Pengajuan ${context.request.nomor_pengajuan} ditolak Pembina`,
-      text: [
-        `Halo ${context.peminjam.nama},`,
-        '',
-        `Pengajuan ${context.request.nomor_pengajuan} (${context.fsk.nama_kegiatan}) ditolak oleh Pembina.`,
-        ...(reason ? [`Alasan: ${reason}`] : []),
-        '',
-        'Silakan ajukan ulang setelah memperbaiki pengajuan.',
-      ].join('\n'),
+      subject: peminjamMail.subject,
+      text: peminjamMail.text,
+      html: peminjamMail.html,
     });
   }
 
