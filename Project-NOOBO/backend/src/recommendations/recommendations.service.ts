@@ -1,12 +1,21 @@
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
-import { AllocationsRepository } from '../allocations/allocations.repository.js';
+import {
+  AllocationsRepository,
+  type RoomAllocationSlot,
+} from '../allocations/allocations.repository.js';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { BusinessException } from '../common/exceptions/business.exception.js';
 import type { FskRecord } from '../fsk/fsk.repository.js';
 import { FskService } from '../fsk/fsk.service.js';
 import { Logistik } from '../entities/logistics/logistik.entity.js';
 import { Ruangan } from '../entities/logistics/ruangan.entity.js';
-import { scorePackage } from './recommendation-scoring.js';
+import {
+  conditionScore,
+  contextMatchScore,
+  facilityMatchScore,
+  matchesFacility,
+  scorePackage,
+} from './recommendation-scoring.js';
 import type { PackageDraft } from './recommendations.repository.js';
 import { RecommendationsRepository } from './recommendations.repository.js';
 
@@ -16,7 +25,15 @@ interface LogisticFit {
   tersedia: number;
 }
 
+interface RankedDraft {
+  draft: PackageDraft;
+  room: Ruangan;
+  alternativeDraft?: PackageDraft;
+}
+
 const MAX_PACKAGES = 3;
+const CAMPUS_OPEN_HOUR = 7;
+const CAMPUS_CLOSE_HOUR = 21;
 
 @Injectable()
 export class RecommendationsService {
@@ -28,13 +45,14 @@ export class RecommendationsService {
 
   async generate(fskId: number, user: AuthenticatedUser) {
     const record = await this.fskService.findOwned(fskId, user);
-    const drafts = await this.buildDrafts(record);
+    const { drafts, errors } = await this.buildDrafts(record);
 
     if (drafts.length === 0) {
       throw new BusinessException(
         'NO_PACKAGE_AVAILABLE',
         'Tidak ada paket yang memenuhi kebutuhan pada periode ini',
         HttpStatus.NOT_FOUND,
+        errors.length > 0 ? errors : undefined,
       );
     }
 
@@ -108,10 +126,13 @@ export class RecommendationsService {
     };
   }
 
-  private async buildDrafts(record: FskRecord): Promise<PackageDraft[]> {
+  private async buildDrafts(
+    record: FskRecord,
+  ): Promise<{ drafts: PackageDraft[]; errors: string[] }> {
     const { fsk, details } = record;
     const start = combineDateTime(fsk.tanggal_mulai, fsk.waktu_mulai);
     const end = combineDateTime(fsk.tanggal_selesai, fsk.waktu_selesai);
+    const contextText = `${fsk.nama_kegiatan}\n${fsk.tujuan_kegiatan}`;
 
     const roomNeed = details.find(
       (detail) => detail.kategori.toUpperCase() === 'RUANGAN',
@@ -120,81 +141,320 @@ export class RecommendationsService {
       (detail) => detail.kategori.toUpperCase() === 'LOGISTIK',
     );
 
-    const fits: LogisticFit[] = [];
-    for (const need of logisticNeeds) {
-      const candidates = await this.repository.findLogisticCandidates(
-        need.jenis_kebutuhan,
-      );
-      let chosen: LogisticFit | null = null;
-      for (const item of candidates) {
-        const tersedia = await this.availability.availableStock(
-          item.id_logistik,
-          start,
-          end,
-        );
-        if (
-          tersedia >= need.jumlah &&
-          (!chosen || tersedia < chosen.tersedia)
-        ) {
-          chosen = { item, jumlah: need.jumlah, tersedia };
-        }
-      }
-      if (!chosen) return [];
-      fits.push(chosen);
-    }
-
     const rooms = await this.repository.findCandidateRooms(
       fsk.jumlah_peserta,
       roomNeed?.jenis_kebutuhan,
     );
+    if (rooms.length === 0) {
+      return {
+        drafts: [],
+        errors: [
+          roomNeed
+            ? `Tidak ada ruangan tipe "${roomNeed.jenis_kebutuhan}" aktif dengan kapasitas minimal ${fsk.jumlah_peserta} peserta`
+            : `Tidak ada ruangan aktif dengan kapasitas minimal ${fsk.jumlah_peserta} peserta`,
+        ],
+      };
+    }
 
-    const totalKebutuhan = logisticNeeds.length + (roomNeed ? 1 : 0);
-    const kebutuhanTerpenuhi = fits.length + (roomNeed ? 1 : 0);
-    const drafts: PackageDraft[] = [];
-
+    const freeRooms: Ruangan[] = [];
     for (const room of rooms) {
       if (await this.availability.checkRoomConflict(room.id_ruangan, start, end)) {
         continue;
       }
+      freeRooms.push(room);
+    }
 
-      drafts.push({
-        nama_paket: `Paket ${room.nama_ruangan}`,
+    if (freeRooms.length === 0) {
+      const errors = [
+        'Semua ruangan yang memenuhi kapasitas sedang terpakai pada jadwal yang diminta',
+      ];
+      if (typeof this.availability.findRoomAllocations === 'function') {
+        const allocations = await this.availability.findRoomAllocations(
+          rooms.map((room) => room.id_ruangan),
+          dayAtHour(start, 0, CAMPUS_OPEN_HOUR),
+          dayAtHour(start, 1, CAMPUS_CLOSE_HOUR),
+        );
+        const suggestion = suggestAlternativeSlot(rooms, allocations, start, end);
+        if (suggestion) errors.push(suggestion);
+      }
+      return { drafts: [], errors };
+    }
+
+    const stockCache = new Map<number, number>();
+    const logisticPools: Array<{
+      jenisKebutuhan: string;
+      jumlah: number;
+      candidates: Array<{ item: Logistik; tersedia: number }>;
+    }> = [];
+
+    for (const need of logisticNeeds) {
+      const items = await this.repository.findLogisticCandidates(
+        need.jenis_kebutuhan,
+        need.jumlah,
+      );
+      const candidates: Array<{ item: Logistik; tersedia: number }> = [];
+      for (const item of items) {
+        let tersedia = stockCache.get(item.id_logistik);
+        if (tersedia === undefined) {
+          tersedia = await this.availability.availableStock(
+            item.id_logistik,
+            start,
+            end,
+          );
+          stockCache.set(item.id_logistik, tersedia);
+        }
+        candidates.push({ item, tersedia });
+      }
+      logisticPools.push({
+        jenisKebutuhan: need.jenis_kebutuhan,
+        jumlah: need.jumlah,
+        candidates,
+      });
+    }
+
+    const shortages = new Map<string, { needed: number; maxAvailable: number }>();
+    const requestedTerms = logisticNeeds.map((need) => need.jenis_kebutuhan);
+    const ranked: RankedDraft[] = [];
+
+    for (const room of freeRooms) {
+      const fits: LogisticFit[] = [];
+      const altFits: LogisticFit[] = [];
+      const coveredByRoom: string[] = [];
+      let hasAlternative = false;
+      let feasible = true;
+
+      for (const pool of logisticPools) {
+        const covered = matchesFacility(room.fasilitas, pool.jenisKebutuhan);
+        const remaining = covered ? Math.max(0, pool.jumlah - 1) : pool.jumlah;
+        if (covered) coveredByRoom.push(pool.jenisKebutuhan);
+        if (remaining === 0) continue;
+
+        const sufficient = pool.candidates
+          .filter((entry) => entry.tersedia >= remaining)
+          .sort(
+            (a, b) =>
+              a.tersedia - b.tersedia ||
+              conditionScore(b.item.kondisi_fasilitas) -
+                conditionScore(a.item.kondisi_fasilitas),
+          );
+
+        if (sufficient.length === 0) {
+          const maxAvailable =
+            pool.candidates.length === 0
+              ? -1
+              : Math.max(...pool.candidates.map((entry) => entry.tersedia));
+          const prev = shortages.get(pool.jenisKebutuhan);
+          if (!prev || maxAvailable > prev.maxAvailable) {
+            shortages.set(pool.jenisKebutuhan, {
+              needed: remaining,
+              maxAvailable,
+            });
+          }
+          feasible = false;
+          break;
+        }
+
+        const primary = sufficient[0];
+        const runnerUp = sufficient[1] ?? primary;
+        if (sufficient.length > 1) hasAlternative = true;
+        fits.push({
+          item: primary.item,
+          jumlah: remaining,
+          tersedia: primary.tersedia,
+        });
+        altFits.push({
+          item: runnerUp.item,
+          jumlah: remaining,
+          tersedia: runnerUp.tersedia,
+        });
+      }
+
+      if (!feasible) continue;
+
+      const ctx = contextMatchScore(contextText, room);
+      const fac = facilityMatchScore(room.fasilitas, requestedTerms, contextText);
+      const makeDraft = (name: string, bundle: LogisticFit[]): PackageDraft => ({
+        nama_paket: name,
         skor: scorePackage({
           jumlah_peserta: fsk.jumlah_peserta,
           kapasitas: room.kapasitas,
           kondisi: [
             room.kondisi_fasilitas,
-            ...fits.map((fit) => fit.item.kondisi_fasilitas),
+            ...bundle.map((fit) => fit.item.kondisi_fasilitas),
           ],
-          stock: fits.map((fit) => ({
+          stock: bundle.map((fit) => ({
             jumlah: fit.jumlah,
             tersedia: fit.tersedia,
           })),
-          kebutuhanTerpenuhi,
-          totalKebutuhan,
+          contextScore: ctx.score,
+          facilityScore: fac.score,
         }),
-        alasan: buildReason(room, fsk.jumlah_peserta, fits),
+        alasan: buildReason({
+          room,
+          jumlahPeserta: fsk.jumlah_peserta,
+          fits: bundle,
+          contextMatched: ctx.matched,
+          coveredByRoom,
+          matchedFacilities: fac.matchedFacilities,
+        }),
         snapshot: {
           fsk: fsk.viewDetail(),
           ruangan: room.viewDetail(),
-          logistik: fits.map((fit) => ({
+          logistik: bundle.map((fit) => ({
             ...(fit.item.viewDetail() as Record<string, unknown>),
             jumlah: fit.jumlah,
             stok_tersedia: fit.tersedia,
           })),
         },
         id_ruangan: room.id_ruangan,
-        logistik: fits.map((fit) => ({
+        logistik: bundle.map((fit) => ({
           id_logistik: fit.item.id_logistik,
           jumlah: fit.jumlah,
         })),
       });
+
+      ranked.push({
+        room,
+        draft: makeDraft(`Paket ${room.nama_ruangan}`, fits),
+        alternativeDraft: hasAlternative
+          ? makeDraft(`Paket ${room.nama_ruangan} (Alternatif Logistik)`, altFits)
+          : undefined,
+      });
     }
 
-    return drafts
-      .sort((left, right) => right.skor - left.skor)
-      .slice(0, MAX_PACKAGES);
+    if (ranked.length === 0) {
+      const errors = [...shortages.entries()].map(([name, info]) =>
+        info.maxAvailable < 0
+          ? `Logistik ${name} tidak ditemukan di katalog aktif`
+          : `Stok ${name} tidak mencukupi: dibutuhkan ${info.needed}, tersedia maksimal ${info.maxAvailable}`,
+      );
+      return { drafts: [], errors };
+    }
+
+    return { drafts: selectDiverseDrafts(ranked), errors: [] };
   }
+}
+
+function selectDiverseDrafts(ranked: RankedDraft[]): PackageDraft[] {
+  const sorted = [...ranked].sort((a, b) => b.draft.skor - a.draft.skor);
+
+  if (sorted.length === 1) {
+    const only = sorted[0];
+    return only.alternativeDraft
+      ? [only.draft, only.alternativeDraft]
+      : [only.draft];
+  }
+
+  if (sorted.length <= MAX_PACKAGES) {
+    return sorted.map((entry) => entry.draft);
+  }
+
+  const picked: RankedDraft[] = [sorted[0]];
+  const seenJenis = new Set([sorted[0].room.jenis.toLowerCase()]);
+
+  for (const entry of sorted.slice(1)) {
+    if (picked.length >= MAX_PACKAGES) break;
+    const jenis = entry.room.jenis.toLowerCase();
+    if (!seenJenis.has(jenis)) {
+      picked.push(entry);
+      seenJenis.add(jenis);
+    }
+  }
+
+  for (const entry of sorted.slice(1)) {
+    if (picked.length >= MAX_PACKAGES) break;
+    if (!picked.includes(entry)) picked.push(entry);
+  }
+
+  return picked
+    .map((entry) => entry.draft)
+    .sort((a, b) => b.skor - a.skor);
+}
+
+function suggestAlternativeSlot(
+  rooms: Ruangan[],
+  allocations: RoomAllocationSlot[],
+  start: Date,
+  end: Date,
+): string | null {
+  if (allocations.length === 0) return null;
+  const durationMs = end.getTime() - start.getTime();
+  const maxDayMs = (CAMPUS_CLOSE_HOUR - CAMPUS_OPEN_HOUR) * 3_600_000;
+  if (durationMs <= 0 || durationMs > maxDayMs) return null;
+
+  for (const dayOffset of [0, 1]) {
+    const dayOpen = dayAtHour(start, dayOffset, CAMPUS_OPEN_HOUR).getTime();
+    const dayClose = dayAtHour(start, dayOffset, CAMPUS_CLOSE_HOUR).getTime();
+    const preferred = new Date(start);
+    preferred.setDate(preferred.getDate() + dayOffset);
+    const preferredMs = preferred.getTime();
+    let best: {
+      roomName: string;
+      slotStart: Date;
+      slotEnd: Date;
+      distance: number;
+    } | null = null;
+
+    for (const room of rooms) {
+      const busy = allocations
+        .filter(
+          (slot) =>
+            slot.id_ruangan === room.id_ruangan &&
+            slot.tanggal_mulai.getTime() < dayClose &&
+            slot.tanggal_selesai.getTime() > dayOpen,
+        )
+        .sort((a, b) => a.tanggal_mulai.getTime() - b.tanggal_mulai.getTime());
+
+      const gaps: Array<[number, number]> = [];
+      let cursor = dayOpen;
+      for (const slot of busy) {
+        gaps.push([cursor, slot.tanggal_mulai.getTime()]);
+        cursor = Math.max(cursor, slot.tanggal_selesai.getTime());
+      }
+      gaps.push([cursor, dayClose]);
+
+      for (const [gapStart, gapEnd] of gaps) {
+        if (gapEnd - gapStart < durationMs) continue;
+        const candidateStart =
+          preferredMs >= gapStart && preferredMs + durationMs <= gapEnd
+            ? preferredMs
+            : gapStart;
+        const candidateEnd = candidateStart + durationMs;
+        if (candidateStart < end.getTime() && candidateEnd > start.getTime()) {
+          continue;
+        }
+        const distance = Math.abs(candidateStart - start.getTime());
+        if (!best || distance < best.distance) {
+          best = {
+            roomName: room.nama_ruangan,
+            slotStart: new Date(candidateStart),
+            slotEnd: new Date(candidateEnd),
+            distance,
+          };
+        }
+      }
+    }
+
+    if (best) {
+      const datePart = [
+        best.slotStart.getFullYear(),
+        String(best.slotStart.getMonth() + 1).padStart(2, '0'),
+        String(best.slotStart.getDate()).padStart(2, '0'),
+      ].join('-');
+      const startTime = `${String(best.slotStart.getHours()).padStart(2, '0')}:${String(best.slotStart.getMinutes()).padStart(2, '0')}`;
+      const endTime = `${String(best.slotEnd.getHours()).padStart(2, '0')}:${String(best.slotEnd.getMinutes()).padStart(2, '0')}`;
+      return `Saran jadwal alternatif: ${best.roomName} tersedia pada ${datePart} ${startTime}–${endTime}`;
+    }
+  }
+
+  return null;
+}
+
+function dayAtHour(base: Date, dayOffset: number, hour: number): Date {
+  const date = new Date(base);
+  date.setDate(date.getDate() + dayOffset);
+  date.setHours(hour, 0, 0, 0);
+  return date;
 }
 
 function combineDateTime(date: Date, time: string): Date {
@@ -204,22 +464,38 @@ function combineDateTime(date: Date, time: string): Date {
   return combined;
 }
 
-function buildReason(
-  room: Ruangan,
-  jumlahPeserta: number,
-  fits: LogisticFit[],
-): string {
+function buildReason(input: {
+  room: Ruangan;
+  jumlahPeserta: number;
+  fits: LogisticFit[];
+  contextMatched: boolean;
+  coveredByRoom: string[];
+  matchedFacilities: string[];
+}): string {
   const parts = [
-    `Kapasitas ${room.kapasitas} untuk ${jumlahPeserta} peserta`,
-    `Kondisi ruangan ${room.kondisi_fasilitas}`,
+    `Kapasitas ${input.room.kapasitas} untuk ${input.jumlahPeserta} peserta`,
+    `Kondisi ruangan ${input.room.kondisi_fasilitas}`,
   ];
 
-  for (const fit of fits) {
+  if (input.contextMatched) {
+    parts.push(`Jenis ${input.room.jenis} sesuai konteks kegiatan`);
+  }
+  if (input.coveredByRoom.length > 0) {
+    parts.push(
+      `Fasilitas bawaan ruangan mencakup ${input.coveredByRoom.join(', ')}`,
+    );
+  } else if (input.matchedFacilities.length > 0) {
+    parts.push(
+      `Fasilitas bawaan relevan: ${input.matchedFacilities.join(', ')}`,
+    );
+  }
+
+  for (const fit of input.fits) {
     parts.push(
       `Stok ${fit.item.nama_logistik} ${fit.tersedia} tersedia untuk kebutuhan ${fit.jumlah}`,
     );
   }
-  if (fits.length === 0) {
+  if (input.fits.length === 0 && input.coveredByRoom.length === 0) {
     parts.push('Tidak ada kebutuhan logistik tambahan');
   }
 

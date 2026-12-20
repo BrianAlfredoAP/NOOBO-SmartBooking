@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
+import {
+  BusinessException,
+  type BusinessExceptionResponse,
+} from '../common/exceptions/business.exception.js';
 import { DetailKebutuhanFsk } from '../entities/fsk/detail-kebutuhan-fsk.entity.js';
 import { SpesifikasiKebutuhan } from '../entities/fsk/spesifikasi-kebutuhan.entity.js';
 import { Logistik } from '../entities/logistics/logistik.entity.js';
@@ -42,14 +46,24 @@ const fskRecord = {
   ],
 };
 
-const room = (id: number, kapasitas: number) =>
+const room = (
+  id: number,
+  kapasitas: number,
+  overrides: Partial<{
+    nama_ruangan: string;
+    jenis: string;
+    fasilitas: string[];
+    kondisi_fasilitas: string;
+  }> = {},
+) =>
   Ruangan.fromRow({
     id_ruangan: id,
-    nama_ruangan: `Room ${id}`,
-    jenis: 'Auditorium',
+    nama_ruangan: overrides.nama_ruangan ?? `Room ${id}`,
+    jenis: overrides.jenis ?? 'Auditorium',
     lokasi: 'Gedung A',
     kapasitas,
-    kondisi_fasilitas: 'Baik',
+    kondisi_fasilitas: overrides.kondisi_fasilitas ?? 'Baik',
+    fasilitas: overrides.fasilitas ?? [],
     status_aktif: 1,
   });
 
@@ -94,6 +108,7 @@ function setup() {
   const availability = {
     checkRoomConflict: vi.fn().mockResolvedValue(false),
     availableStock: vi.fn().mockResolvedValue(10),
+    findRoomAllocations: vi.fn().mockResolvedValue([]),
   };
   const repo = {
     findLogisticCandidates: vi.fn().mockResolvedValue([proyektor]),
@@ -152,19 +167,166 @@ describe('RecommendationsService', () => {
     expect(drafts[0].logistik).toEqual([{ id_logistik: 2, jumlah: 2 }]);
   });
 
-  it('returns NO_PACKAGE_AVAILABLE when no item has enough stock', async () => {
-    const { repo, service } = setup();
-    repo.findLogisticCandidates.mockResolvedValue([]);
+  it('prioritizes room type matching event title and purpose over tighter mismatched room', async () => {
+    const { fskService, repo, service } = setup();
+    fskService.findOwned.mockResolvedValue({
+      fsk: SpesifikasiKebutuhan.fromRow({
+        id_fsk: 1,
+        id_user: 1,
+        nama_kegiatan: 'Pelatihan Coding Python',
+        tanggal_mulai: '2099-01-10',
+        tanggal_selesai: '2099-01-10',
+        waktu_mulai: '08:00',
+        waktu_selesai: '12:00',
+        jumlah_peserta: 25,
+        tujuan_kegiatan: 'Praktikum pemrograman\nCatatan: butuh komputer',
+        status: 'DRAFT',
+        created_at: '2099-01-01',
+      }),
+      details: [],
+    });
+    repo.findCandidateRooms.mockResolvedValue([
+      room(1, 30, { nama_ruangan: 'Ruang Rapat UKM', jenis: 'Ruang Rapat' }),
+      room(2, 50, {
+        nama_ruangan: 'Lab Komputer Terpadu',
+        jenis: 'Laboratorium',
+        fasilitas: ['Komputer', 'AC'],
+      }),
+    ]);
 
-    await expectBusinessCode(service.generate(1, user), 'NO_PACKAGE_AVAILABLE');
+    await service.generate(1, user);
+
+    const drafts = repo.replacePackages.mock.calls[0][1];
+    expect(drafts[0].id_ruangan).toBe(2);
+    expect(drafts[0].alasan).toContain('sesuai konteks kegiatan');
+    expect(drafts[0].alasan).toContain('Fasilitas bawaan relevan: Komputer');
+  });
+
+  it('uses built-in room facilities to reduce portable logistic needs', async () => {
+    const { availability, repo, service } = setup();
+    repo.findCandidateRooms.mockResolvedValue([
+      room(1, 100, {
+        nama_ruangan: 'Auditorium Lengkap',
+        fasilitas: ['Proyektor LCD'],
+      }),
+    ]);
+    availability.availableStock.mockResolvedValue(1);
+
+    await service.generate(1, user);
+
+    const drafts = repo.replacePackages.mock.calls[0][1];
+    expect(drafts[0].logistik).toEqual([{ id_logistik: 1, jumlah: 1 }]);
+    expect(drafts[0].alasan).toContain(
+      'Fasilitas bawaan ruangan mencakup Proyektor',
+    );
+  });
+
+  it('diversifies top three packages across room types when more than three rooms fit', async () => {
+    const { fskService, repo, service } = setup();
+    fskService.findOwned.mockResolvedValue({
+      ...fskRecord,
+      details: [],
+    });
+    repo.findCandidateRooms.mockResolvedValue([
+      room(1, 100, { nama_ruangan: 'Rapat A', jenis: 'Ruang Rapat' }),
+      room(2, 105, { nama_ruangan: 'Rapat B', jenis: 'Ruang Rapat' }),
+      room(3, 110, { nama_ruangan: 'Rapat C', jenis: 'Ruang Rapat' }),
+      room(4, 150, { nama_ruangan: 'Seminar A', jenis: 'Ruang Seminar' }),
+      room(5, 200, { nama_ruangan: 'Auditorium A', jenis: 'Auditorium' }),
+    ]);
+
+    await service.generate(1, user);
+
+    const drafts = repo.replacePackages.mock.calls[0][1];
+    expect(drafts).toHaveLength(3);
+    expect(drafts.map((d: { id_ruangan: number }) => d.id_ruangan)).toEqual(
+      expect.arrayContaining([1, 4, 5]),
+    );
+  });
+
+  it('adds an alternative logistic package when only one room is free and multiple logistic items fit', async () => {
+    const { availability, repo, service } = setup();
+    const cadangan = Logistik.fromRow({
+      id_logistik: 2,
+      nama_logistik: 'Proyektor Cadangan',
+      jenis: 'Elektronik',
+      stok_total: 3,
+      kondisi_fasilitas: 'Baik',
+      status_aktif: 1,
+    });
+    repo.findCandidateRooms.mockResolvedValue([room(1, 100)]);
+    repo.findLogisticCandidates.mockResolvedValue([proyektor, cadangan]);
+    availability.availableStock
+      .mockResolvedValueOnce(10)
+      .mockResolvedValueOnce(3);
+
+    await service.generate(1, user);
+
+    const drafts = repo.replacePackages.mock.calls[0][1];
+    expect(drafts).toHaveLength(2);
+    expect(drafts[0].logistik).toEqual([{ id_logistik: 2, jumlah: 2 }]);
+    expect(drafts[1].nama_paket).toContain('Alternatif Logistik');
+    expect(drafts[1].logistik).toEqual([{ id_logistik: 1, jumlah: 2 }]);
+  });
+
+  it('returns NO_PACKAGE_AVAILABLE with specific shortage details when stock is insufficient', async () => {
+    const { availability, repo, service } = setup();
+    availability.availableStock.mockResolvedValue(1);
+
+    try {
+      await service.generate(1, user);
+      throw new Error('Expected BusinessException');
+    } catch (error) {
+      expect(error).toBeInstanceOf(BusinessException);
+      if (!(error instanceof BusinessException)) throw error;
+      expect(error.code).toBe('NO_PACKAGE_AVAILABLE');
+      const body = error.getResponse() as BusinessExceptionResponse;
+      expect(body.errors?.[0]).toContain('Stok Proyektor tidak mencukupi');
+      expect(body.errors?.[0]).toContain('tersedia maksimal 1');
+    }
     expect(repo.replacePackages).not.toHaveBeenCalled();
   });
 
-  it('returns NO_PACKAGE_AVAILABLE when every room is already booked', async () => {
-    const { availability, repo, service } = setup();
+  it('returns NO_PACKAGE_AVAILABLE with an alternative time slot when every room is booked', async () => {
+    const { availability, fskService, repo, service } = setup();
+    fskService.findOwned.mockResolvedValue({
+      ...fskRecord,
+      fsk: SpesifikasiKebutuhan.fromRow({
+        id_fsk: 1,
+        id_user: 1,
+        nama_kegiatan: 'Seminar',
+        tanggal_mulai: '2099-01-10',
+        tanggal_selesai: '2099-01-10',
+        waktu_mulai: '08:00',
+        waktu_selesai: '10:00',
+        jumlah_peserta: 100,
+        tujuan_kegiatan: 'Belajar',
+        status: 'DRAFT',
+        created_at: '2099-01-01',
+      }),
+    });
+    repo.findCandidateRooms.mockResolvedValue([room(1, 100)]);
     availability.checkRoomConflict.mockResolvedValue(true);
+    availability.findRoomAllocations.mockResolvedValue([
+      {
+        id_ruangan: 1,
+        tanggal_mulai: new Date('2099-01-10T08:00:00'),
+        tanggal_selesai: new Date('2099-01-10T12:00:00'),
+      },
+    ]);
 
-    await expectBusinessCode(service.generate(1, user), 'NO_PACKAGE_AVAILABLE');
+    try {
+      await service.generate(1, user);
+      throw new Error('Expected BusinessException');
+    } catch (error) {
+      expect(error).toBeInstanceOf(BusinessException);
+      if (!(error instanceof BusinessException)) throw error;
+      expect(error.code).toBe('NO_PACKAGE_AVAILABLE');
+      const body = error.getResponse() as BusinessExceptionResponse;
+      expect(body.errors?.[0]).toContain('sedang terpakai');
+      expect(body.errors?.[1]).toContain('Saran jadwal alternatif: Room 1');
+      expect(body.errors?.[1]).toContain('2099-01-10 12:00–14:00');
+    }
     expect(repo.replacePackages).not.toHaveBeenCalled();
   });
 

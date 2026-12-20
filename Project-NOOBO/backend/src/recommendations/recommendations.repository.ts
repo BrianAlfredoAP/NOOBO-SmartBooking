@@ -32,7 +32,7 @@ export interface PackageView {
 }
 
 const CANDIDATE_LIMIT = 20;
-const LOGISTIC_CANDIDATE_LIMIT = 5;
+const LOGISTIC_CANDIDATE_LIMIT = 20;
 
 @Injectable()
 export class RecommendationsRepository {
@@ -61,15 +61,18 @@ export class RecommendationsRepository {
     return rows.map((row) => Ruangan.fromRow(row));
   }
 
-  async findLogisticCandidates(jenisKebutuhan: string): Promise<Logistik[]> {
+  async findLogisticCandidates(
+    jenisKebutuhan: string,
+    minJumlah = 1,
+  ): Promise<Logistik[]> {
     const [rows] = await this.pool.execute<RowDataPacket[]>(
       `SELECT * FROM logistik
        WHERE status_aktif = 1
          AND kondisi_fasilitas <> 'Rusak'
          AND (nama_logistik LIKE ? OR jenis = ?)
-       ORDER BY stok_total DESC
+       ORDER BY CASE WHEN stok_total >= ? THEN 0 ELSE 1 END, stok_total ASC
        LIMIT ${LOGISTIC_CANDIDATE_LIMIT}`,
-      [`%${jenisKebutuhan}%`, jenisKebutuhan],
+      [`%${jenisKebutuhan}%`, jenisKebutuhan, minJumlah],
     );
     return rows.map((row) => Logistik.fromRow(row));
   }
