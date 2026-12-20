@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
-import { Bell, FileText, FolderOpen, History, Home, LogOut, UserRound } from 'lucide-react'
-import Brand from './Brand.jsx'
+import { Navigate, Outlet, ScrollRestoration, useNavigate } from 'react-router'
+import { FileText, FolderOpen, History, Home, UserRound } from 'lucide-react'
+import DashboardHeader from './DashboardHeader.jsx'
 import BottomNavigation from './BottomNavigation.jsx'
 import PageContainer from './PageContainer.jsx'
 import { initialFsk } from '../../data/peminjam-demo.js'
 import { useAuth } from '../../context/auth-context.js'
-import Modal from '../ui/Modal.jsx'
-import Button from '../ui/Button.jsx'
 import { demoUser } from '../../data/demo-user.js'
 import { defaultNotificationPreferences } from '../../data/peminjam-workspace-demo.js'
 import useLocalStorageState from '../../hooks/useLocalStorageState.js'
@@ -45,9 +43,8 @@ function initialsOf(name) {
 
 function PeminjamLayout() {
   const navigate = useNavigate()
-  const location = useLocation()
   const { user, loading: sessionLoading, endDemoSession, startDemoSession } = useAuth()
-  const [fsk, setFsk] = useState(() => ({ ...initialFsk, borrowerName: user?.name || initialFsk.borrowerName, whatsapp: user?.whatsapp || '' }))
+  const [fsk, setFsk] = useState(() => ({ ...initialFsk, whatsapp: user?.whatsapp || '' }))
   const [fskId, setFskId] = useState(null)
   const [fskStep, setFskStep] = useState(0)
   const [recommendations, setRecommendations] = useState(null)
@@ -63,7 +60,6 @@ function PeminjamLayout() {
   const [pembinaList, setPembinaList] = useState([])
   const [dataLoading, setDataLoading] = useState(true)
   const [dataError, setDataError] = useState('')
-  const [logoutOpen, setLogoutOpen] = useState(false)
   const [profile, setProfile] = useState(() => ({
     ...demoUser,
     name: user?.name || demoUser.name,
@@ -119,7 +115,6 @@ function PeminjamLayout() {
         setProfile(nextProfile)
         setFsk((current) => ({
           ...current,
-          borrowerName: nextProfile.name,
           whatsapp: nextProfile.whatsapp || current.whatsapp,
         }))
         setSubmittedApplications(requests)
@@ -173,7 +168,7 @@ function PeminjamLayout() {
     }
     setProfile(nextProfile)
     startDemoSession({ id: updated.id, name: nextProfile.name, email: nextProfile.email, role: 'peminjam', whatsapp: nextProfile.whatsapp })
-    setFsk((current) => ({ ...current, borrowerName: nextProfile.name, whatsapp: nextProfile.whatsapp }))
+    setFsk((current) => ({ ...current, whatsapp: nextProfile.whatsapp }))
     return nextProfile
   }
 
@@ -273,7 +268,7 @@ function PeminjamLayout() {
     setSupervisorEmail('')
     setTermsAccepted(false)
     setFskStep(0)
-    setFsk({ ...initialFsk, borrowerName: profile.name, organization: profile.organization, whatsapp: profile.whatsapp })
+    setFsk({ ...initialFsk, whatsapp: profile.whatsapp })
 
     await refreshData().catch(() => {})
     navigate('/peminjam/ajukan/diterima')
@@ -358,28 +353,10 @@ function PeminjamLayout() {
 
   return (
     <div className="app-shell app-shell--peminjam">
-      <header className="app-header dashboard-header">
-        <Brand to="/peminjam" />
-        <div className="dashboard-header__actions">
-          <NavLink aria-label="Lihat notifikasi pengajuan" className="dashboard-notification" state={{ from: location.pathname }} to="/peminjam/notifikasi">
-            <Bell size={20} aria-hidden="true" />
-            <span className="dashboard-notification__count">{unreadNotificationCount}</span>
-          </NavLink>
-          <button aria-label="Keluar dari akun" className="dashboard-logout" onClick={() => setLogoutOpen(true)} title="Keluar" type="button">
-            <LogOut size={18} aria-hidden="true" />
-          </button>
-        </div>
-      </header>
+      <DashboardHeader home="/peminjam" notificationCount={unreadNotificationCount} />
       <PageContainer className="app-main"><Outlet context={workflow} /></PageContainer>
       <BottomNavigation label="Navigasi Peminjam" items={navigationItems} />
       <ScrollRestoration />
-      <Modal open={logoutOpen} onClose={() => setLogoutOpen(false)} title="Keluar dari akun?">
-        <p className="modal-copy">Sesi Anda akan diakhiri dan Anda kembali ke halaman Login.</p>
-        <div className="modal-actions">
-          <Button variant="secondary" onClick={() => setLogoutOpen(false)}>Batal</Button>
-          <Button onClick={() => { setLogoutOpen(false); workflow.logout() }}>Keluar</Button>
-        </div>
-      </Modal>
     </div>
   )
 }

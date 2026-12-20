@@ -1,0 +1,63 @@
+﻿.archive-panel {
+  min-width: 0;
+  background: white;
+  border: 1px solid #dfe4ea;
+  border-radius: 18px;
+  overflow: hidden;
+  color: #233144;
+  font-size: 14px;
+}
+.archive-panel form, .archive-panel footer, .archive-links {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.archive-panel form, .archive-panel footer { flex-wrap: wrap; padding: 20px; }
+.archive-panel form { align-items: end; }
+.archive-panel label { display: grid; gap: 7px; flex: 1 1 145px; font-size: 13px; font-weight: 600; }
+.archive-panel label:first-child { flex: 2 1 235px; }
+.archive-panel :is(input, select, button) {
+  min-width: 0;
+  height: 40px;
+  border-radius: 9px;
+  padding: 0 11px;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  background: white;
+  border: 1px solid #d4dbe3;
+}
+.archive-panel button { cursor: pointer; font-weight: 600; }
+.archive-panel .archive-apply { background: #233144; color: white; border-color: transparent; }
+.archive-panel button:disabled { opacity: .45; cursor: default; }
+.archive-panel button:enabled:hover { border-color: #233144; box-shadow: 0 1px 4px #23314426; }
+
+.archive-panel table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
+.archive-panel :is(th, td) { border-block: 1px solid #e7ebef; padding: 16px 12px; vertical-align: top; overflow-wrap: anywhere; text-align: left; }
+.archive-panel thead th { background: #f6f8fa; color: #526173; font-size: 12px;  }
+.archive-panel tbody th { font-size: 14px; }
+.archive-panel tbody tr:hover { background: #fafbfc; }
+.archive-panel small { display: block; margin-top: 5px; font-weight: 400; color: #647184; }
+.archive-panel td span { background: #eef1f5; padding: 6px 10px; font-size: 12px; border-radius: 20px; display: inline-block; text-align: center; }
+.archive-links a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+.archive-links button { display: grid; place-items: center; height: 32px; padding: 7px; }
+.archive-note { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 55px 20px; background: #f8fafb; }
+.archive-panel footer { font-size: 13px; }
+.archive-panel footer span { margin-right: auto; }
+.archive-panel form { padding: 14px; }
+.archive-panel label { min-width: 0; }
+.archive-panel label:first-child, .archive-panel label:nth-child(2) { flex-basis: 100%; }
+.archive-panel label:nth-child(n+3) { flex: 1 1 42%; }
+.archive-panel input, .archive-panel select { width: 100%; }
+.archive-panel form button { flex: 1 1 40%; }
+.archive-panel thead th:last-child, .archive-panel td { width: 39%; text-align: right; }
+.archive-panel small:first-child { margin: 0 0 5px; }
+.archive-links { justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.archive-panel footer { padding: 14px; gap: 8px; justify-content: space-between; }
+.archive-panel footer span { width: 100%; }
+@media (max-width: 380px) {
+  .archive-panel label:nth-child(n+3) { flex-basis: 100%; }
+  .archive-panel :is(th, td) { padding-inline: 8px; }
+  .archive-panel footer button { padding-inline: 6px; }
+}
+.app-shell--peminjam .workflow-page.archive-page { max-width: 1160px; grid-template-columns: minmax(0, 1fr); }

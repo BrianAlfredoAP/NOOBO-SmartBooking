@@ -1,7 +1,12 @@
 import { demoEquipment, demoRooms } from '../data/peminjam-demo.js'
 import { validateTimeRange } from './time-format.js'
 
-export function validateFskStep(step, form, equipmentList = demoEquipment) {
+export function validateFskStep(
+  step,
+  form,
+  equipmentList = demoEquipment,
+  selectedEquipmentIds = equipmentList.filter(({ id }) => Number(form.equipment[id]) > 0).map(({ id }) => id),
+) {
   const errors = {}
 
   if (step === 0) {
@@ -28,9 +33,10 @@ export function validateFskStep(step, form, equipmentList = demoEquipment) {
   }
 
   if (step === 2) {
-    equipmentList.filter(({ id }) => id !== 'lainnya' && form.equipment[id]).forEach(({ id }) => {
+    equipmentList.filter(({ id }) => id !== 'lainnya' && selectedEquipmentIds.includes(id)).forEach(({ id, stock }) => {
       const quantity = Number(form.equipment[id])
       if (!Number.isInteger(quantity) || quantity < 1) errors[`equipment_${id}`] = 'Jumlah harus berupa bilangan bulat minimal 1.'
+      else if (stock != null && quantity > stock) errors[`equipment_${id}`] = `Jumlah melebihi stok yang tersedia (${stock} unit).`
     })
     if (form.equipment.lainnya && !form.otherEquipment.trim()) errors.otherEquipment = 'Jelaskan fasilitas atau barang lainnya.'
   }

@@ -6,7 +6,6 @@ import Card from '../../components/ui/Card.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import Select from '../../components/ui/Select.jsx'
 import { formatTimeRange } from '../../utils/time-format.js'
-import { buildSimulatedApplicationHtml, simulatedDocumentFileName } from '../../utils/simulated-document.js'
 
 function FppPage() {
   const navigate = useNavigate()
@@ -43,8 +42,9 @@ function FppPage() {
 
   const documentData = { fsk, room, logistics, supervisorEmail }
 
-  const downloadDocument = () => {
-    const file = new Blob([buildSimulatedApplicationHtml(documentData)], { type: 'text/html;charset=utf-8' })
+  const downloadDocument = async () => {
+    const { buildSimulatedApplicationPdf, simulatedDocumentFileName } = await import('../../utils/simulated-document.js')
+    const file = buildSimulatedApplicationPdf(documentData)
     const url = URL.createObjectURL(file)
     const link = document.createElement('a')
     link.href = url
@@ -74,10 +74,10 @@ function FppPage() {
           <p className="dashboard-section-kicker">PRATINJAU DRAFT FPP</p>
           <h2>Ringkasan Dokumen Pengajuan</h2>
           <p>Disusun dari FSK dan paket terpilih ({room.packageName || room.name}).</p>
-          <div className="document-card__actions">
+        </div>
+        <div className="document-card__actions">
             <Button onClick={() => setPreviewOpen(true)} type="button" variant="secondary"><Eye size={16} aria-hidden="true" />Lihat Pratinjau</Button>
-            <Button onClick={downloadDocument} type="button" variant="tertiary"><Download size={16} aria-hidden="true" />Unduh Draft</Button>
-          </div>
+            <Button onClick={downloadDocument} type="button" variant="secondary"><Download size={16} aria-hidden="true" />Unduh Draft</Button>
         </div>
       </Card>
 
@@ -85,7 +85,7 @@ function FppPage() {
         <Card className="workflow-card">
           <h2>{fppDraft.aturan.nama_aturan}</h2>
           {fppDraft.aturan.deskripsi && <p className="workflow-card__description">{fppDraft.aturan.deskripsi}</p>}
-          <p style={{ whiteSpace: 'pre-line' }}>{fppDraft.aturan.ketentuan}</p>
+          <p className="fpp-rules-text">{fppDraft.aturan.ketentuan}</p>
         </Card>
       )}
 
@@ -128,14 +128,25 @@ function FppPage() {
 
       <Modal className="workflow-modal document-preview-modal" onClose={() => setPreviewOpen(false)} open={previewOpen} title="Pratinjau draft FPP">
         <article className="document-preview">
-          <h3>Form Pengajuan Peminjaman</h3>
-          <h4>Data Peminjam</h4>
+          <header className="document-preview__header">
+            <p>FORM PENGAJUAN PEMINJAMAN</p>
+            <h3>Ringkasan pengajuan</h3>
+            <small>Draft untuk pemeriksaan sebelum dikirim.</small>
+          </header>
+          <section className="document-preview__section">
+            <h4>Data peminjam</h4>
           <dl><div><dt>Nama</dt><dd>{fsk.borrowerName}</dd></div><div><dt>Organisasi</dt><dd>{fsk.organization}</dd></div><div><dt>Nomor WhatsApp</dt><dd>{fsk.whatsapp || 'Tidak dicantumkan'}</dd></div><div><dt>Email Pembina</dt><dd>{supervisorEmail || 'Belum dipilih'}</dd></div></dl>
-          <h4>Informasi Kegiatan</h4>
+          </section>
+          <section className="document-preview__section">
+             <h4>Informasi kegiatan</h4>
+           <dl><div><dt>Tujuan</dt><dd>{fsk.purpose}</dd></div></dl>
           <dl><div><dt>Kegiatan</dt><dd>{fsk.eventName}</dd></div><div><dt>Peserta</dt><dd>{fsk.participants}</dd></div><div><dt>Tanggal &amp; waktu</dt><dd>{fsk.date}{fsk.endDate && fsk.endDate !== fsk.date ? ` – ${fsk.endDate}` : ''} · {formatTimeRange(fsk.startTime, fsk.endTime)}</dd></div></dl>
-          <h4>Ruangan &amp; Logistik</h4>
+          </section>
+          <section className="document-preview__section">
+            <h4>Ruangan &amp; logistik</h4>
           <dl><div><dt>Ruangan</dt><dd>{room.name} · {room.building}</dd></div><div><dt>Logistik</dt><dd>{logistics.length ? logistics.map((item) => `${item.label} (${item.quantity} ${item.unit})`).join(', ') : 'Tidak ada tambahan'}</dd></div></dl>
-        </article>
+           </section>
+         </article>
       </Modal>
     </div>
   )

@@ -9,6 +9,7 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { paginated } from '../common/dto/api-response.dto.js';
 import { BusinessException } from '../common/exceptions/business.exception.js';
 import { EmailService } from '../email/email.service.js';
+import { buildPembinaApprovalEmail } from '../email/email-templates.js';
 import { PENGAJUAN_STATUS, statusLabel } from '../entities/workflow/pengajuan-status.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { toRequestView } from './loan-requests.mapper.js';
@@ -119,25 +120,44 @@ export class LoanRequestsService {
       .trim()
       .replace(/\/$/, '');
     const approvalUrl = `${appBaseUrl}/pembina/approval/${rawToken}`;
+    const selectedRoom = selected.ruangan as Record<string, unknown> | null;
+    const roomParts = [
+      asText(selectedRoom?.nama_ruangan),
+      asText(selectedRoom?.lokasi),
+      selectedRoom?.kapasitas
+        ? `kapasitas ${Number(selectedRoom.kapasitas)} orang`
+        : '',
+    ].filter(Boolean);
+    const logistikItems = (selected.logistik ?? []).map((item) => ({
+      nama: asText(item.nama_logistik) || 'Logistik',
+      jumlah: Number(item.jumlah ?? 1),
+      satuan: asText(item.satuan) || 'unit',
+    }));
+    const approvalMail = buildPembinaApprovalEmail({
+      namaPembina: pembina.nama_pembina,
+      peminjamEmail: user.email,
+      nomorPengajuan,
+      namaKegiatan: record.fsk.nama_kegiatan,
+      tujuanKegiatan: record.fsk.tujuan_kegiatan,
+      tanggalMulai: record.fsk.tanggal_mulai,
+      tanggalSelesai: record.fsk.tanggal_selesai,
+      waktuMulai: record.fsk.waktu_mulai,
+      waktuSelesai: record.fsk.waktu_selesai,
+      jumlahPeserta: record.fsk.jumlah_peserta,
+      namaPaket: selected.nama_paket,
+      ruanganLabel: roomParts.join(' · ') || undefined,
+      logistikItems,
+      approvalUrl,
+      ttlHours,
+      expiresAt: created.token_kedaluwarsa_pada,
+    });
     const email = await this.emailService.send({
       id_pengajuan: created.id_pengajuan,
       to_email: pembina.email_pembina,
       template: 'PEMBINA_APPROVAL_REQUEST',
-      subject: `Permohonan persetujuan peminjaman ${nomorPengajuan}`,
-      text: [
-        `Yth. ${pembina.nama_pembina},`,
-        '',
-        `${user.email} mengajukan permohonan peminjaman fasilitas kampus.`,
-        `Nomor pengajuan: ${nomorPengajuan}`,
-        `Kegiatan: ${record.fsk.nama_kegiatan}`,
-        `Jadwal: ${formatDate(record.fsk.tanggal_mulai)} ${record.fsk.waktu_mulai} - ${formatDate(record.fsk.tanggal_selesai)} ${record.fsk.waktu_selesai}`,
-        `Paket: ${selected.nama_paket}`,
-        '',
-        `Silakan buka tautan berikut untuk melihat detail dan memberi keputusan (berlaku ${ttlHours} jam):`,
-        approvalUrl,
-        '',
-        'Tautan hanya dapat digunakan satu kali.',
-      ].join('\n'),
+      subject: approvalMail.subject,
+      text: approvalMail.text,
+      html: approvalMail.html,
     });
 
     return {
@@ -208,6 +228,7 @@ export class LoanRequestsService {
   async historyList(query: LoanRequestQueryDto, user: AuthenticatedUser) {
     const idUser = user.role === 'PEMINJAM' ? user.id : null;
     const { rows, total } = await this.repository.findMany({
+      terminalOnly: user.role === 'PEMINJAM',
       status: query.status,
       idUser,
       from: query.from,
@@ -373,6 +394,8 @@ function generateNomorPengajuan(): string {
   return `FPP-${date}-${randomBytes(4).toString('hex').toUpperCase()}`;
 }
 
-function formatDate(value: Date): string {
-  return new Date(value).toISOString().slice(0, 10);
+function asText(value: unknown): string {
+  return typeof value === 'string' || typeof value === 'number'
+    ? String(value)
+    : '';
 }

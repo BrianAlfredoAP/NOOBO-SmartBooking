@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
-import { ClipboardCheck, ClipboardList, Database, House, LogOut, UserRound } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ClipboardCheck, ClipboardList, Database, House, UserRound } from 'lucide-react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
-import Brand from './Brand.jsx'
+import DashboardHeader from './DashboardHeader.jsx'
 import PageContainer from './PageContainer.jsx'
 import Modal from '../ui/Modal.jsx'
 import Button from '../ui/Button.jsx'
@@ -9,14 +9,17 @@ import { useAuth } from '../../context/auth-context.js'
 import { demoLogistikUser } from '../../data/logistik-demo.js'
 import { isAwaitingLogistics } from '../../utils/logistik-workflow.js'
 import {
-  apiDownloadSbpPdf,
   apiIssueSbp,
   apiListAllLoanRequests,
   apiListLogisticItems,
+  apiListNotifications,
   apiListRooms,
+  apiMarkAllNotificationsRead,
+  apiMarkNotificationRead,
   apiRequest,
   apiSubmitInspection,
   apiSubmitLogisticsDecision,
+  apiUploadResourcePhoto,
 } from '../../api/client.js'
 
 const navItems = [
@@ -38,6 +41,13 @@ function LogistikLayout() {
   const [rooms, setRooms] = useState([])
   const [inventory, setInventory] = useState([])
   const [applications, setApplications] = useState([])
+  const [notifications, setNotifications] = useState([])
+  const [notificationError, setNotificationError] = useState('')
+  const [notificationLoading, setNotificationLoading] = useState(false)
+  const [pullDistance, setPullDistance] = useState(0)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const pullStartY = useRef(null)
+  const pullDistanceRef = useRef(0)
   const [dataError, setDataError] = useState('')
   const [dataLoading, setDataLoading] = useState(true)
   const [logoutOpen, setLogoutOpen] = useState(false)
@@ -47,6 +57,42 @@ function LogistikLayout() {
     setApplications(list)
     return list
   }, [])
+
+  const refreshNotifications = useCallback(async () => {
+    setNotificationLoading(true)
+    try {
+      const list = await apiListNotifications()
+      setNotifications(list)
+      setNotificationError('')
+      return list
+    } catch (error) {
+      setNotificationError(error.message || 'Notifikasi gagal dimuat.')
+      throw error
+    } finally {
+      setNotificationLoading(false)
+    }
+  }, [])
+
+  const refreshPage = useCallback(async () => {
+    setIsRefreshing(true)
+    try {
+      const [roomList, inventoryList, requestList] = await Promise.all([
+        apiListRooms('limit=100'),
+        apiListLogisticItems('limit=100'),
+        apiListAllLoanRequests(100),
+      ])
+      setRooms(roomList)
+      setInventory(inventoryList)
+      setApplications(requestList)
+      setDataError('')
+      await refreshNotifications()
+    } catch (error) {
+      setDataError(error.message || 'Data gagal dimuat. Periksa koneksi jaringan.')
+    } finally {
+      setIsRefreshing(false)
+      setPullDistance(0)
+    }
+  }, [refreshNotifications])
 
   const isLogistikUser = user?.role === 'logistik'
   const userEmail = user?.email
@@ -71,16 +117,64 @@ function LogistikLayout() {
     return () => { active = false }
   }, [isLogistikUser, userEmail])
 
+  useEffect(() => {
+    if (!isLogistikUser) return
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) refreshNotifications().catch(() => {})
+    })
+    return () => { active = false }
+  }, [isLogistikUser, userEmail, refreshNotifications])
+
+  useEffect(() => {
+    const isAtPageTop = () => Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop) <= 1
+    const onTouchStart = (event) => {
+      if (isAtPageTop() && event.touches.length === 1) {
+        pullStartY.current = event.touches[0].clientY
+        pullDistanceRef.current = 0
+      }
+      else pullStartY.current = null
+    }
+    const onTouchMove = (event) => {
+      if (pullStartY.current === null || isRefreshing || !isAtPageTop()) return
+      const distance = Math.max(0, Math.min(96, event.touches[0].clientY - pullStartY.current))
+      pullDistanceRef.current = distance
+      setPullDistance(distance)
+    }
+    const onTouchEnd = () => {
+      if (pullStartY.current !== null && pullDistanceRef.current >= 58 && !isRefreshing) refreshPage()
+      else {
+        pullDistanceRef.current = 0
+        setPullDistance(0)
+      }
+      pullStartY.current = null
+    }
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', onTouchMove, { passive: true })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true })
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener('touchcancel', onTouchEnd)
+    }
+  }, [isRefreshing, refreshPage])
+
   if (sessionLoading) return null
   if (!user || user.role !== 'logistik') return <Navigate to="/auth" replace />
 
   const pendingApplicationCount = applications.filter((request) => isAwaitingLogistics(request)).length
+  const notificationCount = notifications.filter((item) => !item.read).length
   const profile = { ...demoLogistikUser, name: user.name, email: user.email, initials: initialsOf(user.name) }
   const logout = async () => { setLogoutOpen(false); await endDemoSession(); navigate('/auth', { replace: true }) }
 
   const saveResource = async (kind, item, existingId) => {
     const room = kind === 'room'
-    const safePhoto = typeof item.photo === 'string' && item.photo.length > 0 && item.photo.length <= 255 ? item.photo : undefined
+    const photoPath = item.photoFile
+      ? await apiUploadResourcePhoto(item.photoFile, room ? 'room' : 'inventory')
+      : item.photo
+    const safePhoto = typeof photoPath === 'string' && photoPath.length <= 255 ? photoPath : undefined
     const payload = room
       ? {
           nama_ruangan: item.name,
@@ -93,7 +187,7 @@ function LogistikLayout() {
           ...(item.floor ? { lantai: item.floor } : {}),
           ...(Array.isArray(item.equipment) ? { fasilitas: item.equipment } : {}),
           ...(item.description ? { deskripsi: item.description } : {}),
-          ...(safePhoto ? { foto: safePhoto } : {}),
+          ...(safePhoto !== undefined ? { foto: safePhoto } : {}),
         }
       : {
           nama_logistik: item.name,
@@ -151,8 +245,15 @@ function LogistikLayout() {
     return result
   }
 
-  const downloadSbp = async (id, nomorSbp) => {
-    await apiDownloadSbpPdf(id, nomorSbp)
+  const markNotificationRead = async (notification) => {
+    if (notification.read) return
+    await apiMarkNotificationRead(notification.rawId)
+    setNotifications((current) => current.map((item) => item.id === notification.id ? { ...item, read: true } : item))
+  }
+
+  const markAllNotificationsRead = async () => {
+    await apiMarkAllNotificationsRead()
+    setNotifications((current) => current.map((item) => ({ ...item, read: true })))
   }
 
   const context = {
@@ -161,6 +262,12 @@ function LogistikLayout() {
     inventory,
     setInventory,
     applications,
+    notifications,
+    notificationError,
+    notificationLoading,
+    refreshNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
     profile,
     logout,
     saveResource,
@@ -169,23 +276,16 @@ function LogistikLayout() {
     submitDecision,
     issueSbp,
     submitInspection,
-    downloadSbp,
     dataError,
     dataLoading,
   }
 
   return (
     <div className="app-shell app-shell--logistik">
-      <header className="app-header dashboard-header logistik-header">
-        <Brand to="/logistik" />
-        <div className="dashboard-header__actions">
-          <button aria-label="Keluar dari akun" className="dashboard-logout" onClick={() => setLogoutOpen(true)} title="Keluar" type="button">
-            <LogOut size={18} aria-hidden="true" />
-          </button>
-        </div>
-      </header>
+      <DashboardHeader home="/logistik" notificationCount={notificationCount} />
+      {(pullDistance > 8 || isRefreshing) && <div aria-label={isRefreshing ? 'Memuat ulang' : 'Tarik untuk memuat ulang'} className={`pull-refresh-indicator${isRefreshing ? ' is-refreshing' : ''}`} style={{ '--pull-distance': `${isRefreshing ? 0 : pullDistance}px` }}><span className="pull-refresh-spinner" /></div>}
       <PageContainer className="logistik-main"><Outlet context={context} /></PageContainer>
-      <nav aria-label="Navigasi Logistik" className="logistik-bottom-nav">
+      <nav aria-label="Navigasi Logistik" className="peminjam-bottom-nav">
         {navItems.map(([to, label, Icon], index) => {
           const path = location.pathname
           const active = index === 0
@@ -201,7 +301,7 @@ function LogistikLayout() {
             <Link
               aria-current={active ? 'page' : undefined}
               aria-label={index === 2 && pendingApplicationCount ? `${label}, ${pendingApplicationCount} belum ditindaklanjuti` : label}
-              className={`logistik-bottom-nav__link${active ? ' is-active' : ''}`}
+              className={`peminjam-bottom-nav__link${active ? ' is-active' : ''}`}
               key={to}
               to={to}
             >

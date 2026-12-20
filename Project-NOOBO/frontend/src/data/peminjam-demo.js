@@ -1,4 +1,3 @@
-import { demoUser } from './demo-user.js'
 import { initialLogistikRooms, initialLogistikInventory } from './logistik-demo.js'
 
 export const activeRequests = [
@@ -29,8 +28,8 @@ export const demoEquipment = [
 export const demoRooms = initialLogistikRooms.map((room) => ({ ...room, building: `${room.building} · Lantai ${room.floor}` }))
 
 export const initialFsk = {
-  borrowerName: demoUser.name,
-  organization: demoUser.organization,
+  borrowerName: '',
+  organization: '',
   whatsapp: '',
   eventName: '',
   purpose: '',

@@ -5,6 +5,7 @@ import { combineDateTime } from '../common/datetime.js';
 import { paginated } from '../common/dto/api-response.dto.js';
 import { BusinessException } from '../common/exceptions/business.exception.js';
 import { EmailService } from '../email/email.service.js';
+import { buildLogisticsDecisionEmail } from '../email/email-templates.js';
 import { PENGAJUAN_STATUS, statusLabel } from '../entities/workflow/pengajuan-status.js';
 import { toRequestView } from '../loan-requests/loan-requests.mapper.js';
 import { LoanRequestsRepository } from '../loan-requests/loan-requests.repository.js';
@@ -193,6 +194,17 @@ export class LogisticsService {
         [`Status saat ini: ${statusLabel(result.status)}`],
       );
     }
+    if (result.outcome === 'INVALID_ITEMS') {
+      throw new BusinessException(
+        'INSPECTION_INVALID_ITEMS',
+        'Data hasil pemeriksaan tidak valid',
+        HttpStatus.BAD_REQUEST,
+        result.errors,
+      );
+    }
+    if (result.outcome !== 'OK') {
+      throw new NotFoundException(`Pengajuan ${id} tidak ditemukan`);
+    }
     return { message: 'Hasil pemeriksaan disimpan', data: result.data };
   }
 
@@ -281,22 +293,21 @@ export class LogisticsService {
     const row = await this.requests.findDetail(id);
     if (!row) return;
 
+    const decisionMail = buildLogisticsDecisionEmail({
+      namaPeminjam: String(row.borrower_nama ?? 'Peminjam'),
+      nomorPengajuan: String(row.nomor_pengajuan),
+      namaKegiatan: result.nama_kegiatan,
+      keputusan: dto.keputusan,
+      statusLabel: label,
+      alasan: dto.alasan,
+    });
     await this.emailService.send({
       id_pengajuan: id,
       to_email: String(row.borrower_email ?? ''),
       template: 'PEMINJAM_LOGISTICS_DECISION',
-      subject: `Keputusan Logistik pengajuan ${String(row.nomor_pengajuan)}`,
-      text: [
-        `Halo ${String(row.borrower_nama ?? 'Peminjam')},`,
-        '',
-        `Keputusan Logistik untuk pengajuan ${String(row.nomor_pengajuan)} (${result.nama_kegiatan}) telah dicatat.`,
-        `Status: ${label}`,
-        ...(dto.alasan ? [`Catatan Logistik: ${dto.alasan}`] : []),
-        '',
-        dto.keputusan === 'APPROVE'
-          ? 'Silakan unduh SBP setelah dokumen diterbitkan oleh Logistik.'
-          : 'Silakan periksa catatan Logistik dan ajukan ulang bila diperlukan.',
-      ].join('\n'),
+      subject: decisionMail.subject,
+      text: decisionMail.text,
+      html: decisionMail.html,
     });
   }
 }
