@@ -132,9 +132,11 @@ export class RecommendationsService {
           start,
           end,
         );
-        if (tersedia >= need.jumlah) {
+        if (
+          tersedia >= need.jumlah &&
+          (!chosen || tersedia < chosen.tersedia)
+        ) {
           chosen = { item, jumlah: need.jumlah, tersedia };
-          break;
         }
       }
       if (!chosen) return [];

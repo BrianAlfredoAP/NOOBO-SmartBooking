@@ -131,6 +131,27 @@ describe('RecommendationsService', () => {
     expect(result.data).toEqual([packageView]);
   });
 
+  it('picks the tightest stock that covers the need', async () => {
+    const { availability, repo, service } = setup();
+    const cadangan = Logistik.fromRow({
+      id_logistik: 2,
+      nama_logistik: 'Proyektor Cadangan',
+      jenis: 'Elektronik',
+      stok_total: 3,
+      kondisi_fasilitas: 'Baik',
+      status_aktif: 1,
+    });
+    repo.findLogisticCandidates.mockResolvedValue([proyektor, cadangan]);
+    availability.availableStock
+      .mockResolvedValueOnce(10)
+      .mockResolvedValueOnce(3);
+
+    await service.generate(1, user);
+
+    const drafts = repo.replacePackages.mock.calls[0][1];
+    expect(drafts[0].logistik).toEqual([{ id_logistik: 2, jumlah: 2 }]);
+  });
+
   it('returns NO_PACKAGE_AVAILABLE when no item has enough stock', async () => {
     const { repo, service } = setup();
     repo.findLogisticCandidates.mockResolvedValue([]);
