@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FileText, PackageCheck, Printer, Search, X } from 'lucide-react'
+import { Building2, FileText, PackageCheck, Printer, Search, X } from 'lucide-react'
 import LineChevron from '../../components/ui/LineChevron.jsx'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
