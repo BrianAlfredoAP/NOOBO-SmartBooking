@@ -286,7 +286,7 @@ export function RequestDetail({ ctx, requestId = null, onClose = null }) {
         </label>
         <div className="modal-actions">
           <Button disabled={submitting} onClick={() => setDecision('')} variant="secondary">Batal</Button>
-          <Button disabled={submitting} onClick={commitDecision}>{submitting ? 'Menyimpan…' : decision === 'approve' ? 'Terima' : decision === 'reject' ? 'Tolak' : 'Kirim catatan'}</Button>
+          <Button loading={submitting} onClick={commitDecision}>{decision === 'approve' ? 'Terima' : decision === 'reject' ? 'Tolak' : 'Kirim catatan'}</Button>
         </div>
       </Modal>
 
@@ -294,7 +294,7 @@ export function RequestDetail({ ctx, requestId = null, onClose = null }) {
         <p className="modal-copy">Sistem akan menghasilkan file PDF Surat Bukti Peminjaman dan mengubah status pengajuan menjadi Dipinjam.</p>
         <div className="modal-actions">
           <Button disabled={submitting} onClick={() => setPublishOpen(false)} variant="secondary">Batal</Button>
-          <Button disabled={submitting} onClick={publishDocument}>{submitting ? 'Menerbitkan…' : 'Terbitkan SBP'}</Button>
+          <Button loading={submitting} onClick={publishDocument}>Terbitkan SBP</Button>
         </div>
       </Modal>
       </div>

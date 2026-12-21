@@ -2,20 +2,32 @@ import { useState } from 'react'
 import { Bell, Inbox } from 'lucide-react'
 import { Link } from 'react-router'
 import LineChevron from '../ui/LineChevron.jsx'
+import { setMutationLoading } from '../ui/mutation-loading.js'
 
 export default function NotificationInbox({
   notifications, notificationError, notificationLoading, markNotificationRead,
   backTo, onOpen, children, showHeading = true,
 }) {
   const [actionError, setActionError] = useState('')
+  const [loadingNotificationId, setLoadingNotificationId] = useState(null)
+  const isLogisticsInbox = !showHeading
 
   const readNotification = async (item) => {
     setActionError('')
+    if (isLogisticsInbox) {
+      setLoadingNotificationId(item.id)
+      setMutationLoading(`notification-read-${item.id}`, true)
+    }
     try {
       await markNotificationRead(item)
       onOpen?.(item)
     } catch (error) {
       setActionError(error.message || 'Status notifikasi gagal diperbarui.')
+    } finally {
+      if (isLogisticsInbox) {
+        setMutationLoading(`notification-read-${item.id}`, false)
+        setLoadingNotificationId(null)
+      }
     }
   }
 
@@ -37,9 +49,10 @@ export default function NotificationInbox({
         <div className="notification-empty"><Inbox size={21} /><strong>Belum ada notifikasi</strong></div>
       ) : (
         <section aria-label="Daftar notifikasi" className="notification-list">
-          {notifications.map((item) => <button className={`notification-card${item.read ? ' is-read' : ' is-unread'}`} key={item.id} onClick={() => readNotification(item)} type="button">
+          {notifications.map((item) => <button aria-busy={isLogisticsInbox && loadingNotificationId === item.id || undefined} className={`notification-card${item.read ? ' is-read' : ' is-unread'}`} disabled={isLogisticsInbox && loadingNotificationId !== null} key={item.id} onClick={() => readNotification(item)} type="button">
             <Bell size={17} aria-hidden="true" />
             <span className="notification-card__content"><strong>{item.title || 'Informasi'}</strong><span>{item.body}</span><time>{item.date}</time></span>
+            {isLogisticsInbox && loadingNotificationId === item.id && <span aria-hidden="true" className="notification-action-dots"><i /><i /><i /></span>}
             {!item.read && <span className="notification-unread-dot" aria-label="Belum dibaca" />}
           </button>)}
         </section>
