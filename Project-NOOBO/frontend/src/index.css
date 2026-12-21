@@ -1571,6 +1571,12 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
 .workflow-empty p { margin: 0; color: var(--noobo-muted); font-size: 13px; }
 .modal-copy { margin: 0; color: var(--noobo-text); font-size: 13px; line-height: 1.6; }
 .ui-modal.workflow-modal { width: min(100%, 392px); }
+.ai-loading-card { display: grid; justify-items: center; gap: 10px; width: min(100%, 360px); padding: 26px 22px; text-align: center; }
+.ai-loading-card h2 { margin: 0; color: var(--noobo-navy); font-size: 16px; }
+.ai-loading-card p { margin: 0; color: var(--noobo-muted); font-size: 12px; line-height: 1.55; }
+.ai-loading-badge { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--noobo-border); border-radius: 999px; background: var(--noobo-light); color: var(--noobo-blue); }
+.ai-loading-spinner { animation: notification-spin 0.85s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ai-loading-spinner { animation-duration: 2s; } }
 .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 18px; }
 .modal-actions .ui-button { padding-inline: 8px; font-size: 11px; }
 .fpp-summary-card { gap: 13px; }
