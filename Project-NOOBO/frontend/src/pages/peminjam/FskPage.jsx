@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, ClipboardList } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ClipboardList, Loader2, Sparkles } from 'lucide-react'
 import { Link, useLocation, useNavigate, useOutletContext } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
@@ -199,11 +199,24 @@ function FskPage() {
         <div className="workflow-actions">
           <Button disabled={submitting} onClick={goBack} type="button" variant="secondary">Kembali</Button>
           <Button disabled={submitting} type="submit">
-            {fskStep === stages.length - 1 ? (submitting ? 'Menyusun rekomendasi…' : 'Lihat Rekomendasi') : 'Lanjut'}
+            {fskStep === stages.length - 1 ? (submitting ? 'Memproses dengan Noobo Ai Assistant…' : 'Lihat Rekomendasi') : 'Lanjut'}
             {!submitting && <ArrowRight size={16} aria-hidden="true" />}
           </Button>
         </div>
       </form>
+
+      {submitting && (
+        <div className="modal-backdrop ai-loading-backdrop" role="status" aria-live="polite" aria-busy="true">
+          <div className="ui-modal ai-loading-card">
+            <span className="ai-loading-badge" aria-hidden="true">
+              <Sparkles size={20} />
+              <Loader2 className="ai-loading-spinner" size={16} />
+            </span>
+            <h2>Noobo Ai Assistant</h2>
+            <p>Sedang menganalisis kebutuhan kegiatan, ketersediaan jadwal, dan stok untuk menyusun rekomendasi paket terbaik…</p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
