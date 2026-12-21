@@ -316,7 +316,7 @@ export function DataHome() {
   )
 }
 
-export function ResourceEditor({ kind, initialValue, onSave, onClose }) {
+export function ResourceEditor({ kind, initialValue, onSave, onClose, saving = false }) {
   const isRoom = kind === 'room'
   const resourceLabel = isRoom ? 'ruangan' : 'inventaris'
   const stages = isRoom ? roomStages : inventoryStages
@@ -356,10 +356,10 @@ export function ResourceEditor({ kind, initialValue, onSave, onClose }) {
     return !Object.keys(next).length
   }
 
-  const advance = () => {
+  const advance = async () => {
     if (!validate()) return
     if (step < stages.length - 1) setStep(step + 1)
-    else onSave({ ...form, photoFile, capacity: Number(form.capacity) || 0, stock: Number(form.stock) || 0 })
+    else await onSave({ ...form, photoFile, capacity: Number(form.capacity) || 0, stock: Number(form.stock) || 0 })
   }
 
   const toggleEquipment = (value) => update('equipment', form.equipment.includes(value) ? form.equipment.filter((item) => item !== value) : [...form.equipment, value])
@@ -493,8 +493,8 @@ export function ResourceEditor({ kind, initialValue, onSave, onClose }) {
           <textarea aria-label="Deskripsi (opsional)" className="form-control logistik-textarea" maxLength="300" onChange={(event) => update('description', event.target.value)} placeholder="Deskripsi (opsional)" value={form.description} />
         </div>
         <div className="logistik-editor__actions">
-          <Button onClick={() => (step === 0 ? onClose() : setStep(step - 1))} variant="secondary">{step === 0 ? 'Batal' : 'Kembali'}</Button>
-          <Button onClick={advance}>{step === stages.length - 1 ? 'Simpan' : 'Lanjut'}<LineChevron className="logistik-chevron" /></Button>
+          <Button disabled={saving} onClick={() => (step === 0 ? onClose() : setStep(step - 1))} variant="secondary">{step === 0 ? 'Batal' : 'Kembali'}</Button>
+          <Button loading={saving} onClick={advance}>{step === stages.length - 1 ? 'Simpan' : 'Lanjut'}{step < stages.length - 1 && <LineChevron className="logistik-chevron" />}</Button>
         </div>
       </div>
     </Modal>
@@ -516,6 +516,8 @@ export function ResourceList({ kind, ctx }) {
   })
   const [deleteItem, setDeleteItem] = useState(null)
   const [feedback, setFeedback] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const updateFilter = (value) => setFilterSelection({ search: location.search, value })
 
   const categories = [...new Set(data.map((item) => item.category).filter(Boolean))]
@@ -530,16 +532,22 @@ export function ResourceList({ kind, ctx }) {
   ))
 
   const save = async (value) => {
+    if (saving) return
+    setSaving(true)
     try {
       await ctx.saveResource(kind, value, editor.initial?.id)
       setFeedback(`${isRoom ? 'Data ruangan' : 'Data inventaris'} berhasil ${editor.initial ? 'diperbarui' : 'ditambahkan'}.`)
       setEditor(null)
     } catch (error) {
       setFeedback(error.message)
+    } finally {
+      setSaving(false)
     }
   }
 
   const deleteResource = async () => {
+    if (deleting || !deleteItem) return
+    setDeleting(true)
     try {
       await ctx.deleteResource(kind, deleteItem.id)
       setFeedback(`${isRoom ? 'Ruangan' : 'Inventaris'} dinonaktifkan.`)
@@ -547,6 +555,8 @@ export function ResourceList({ kind, ctx }) {
     } catch (error) {
       setFeedback(error.message)
       setDeleteItem(null)
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -592,12 +602,12 @@ export function ResourceList({ kind, ctx }) {
         <Plus size={18} />{isRoom ? 'Tambah Ruangan' : 'Tambah Inventaris'}
       </Button>
       {feedback && <p className="form-feedback" role="status">{feedback}</p>}
-      {editor && <ResourceEditor initialValue={editor.initial} kind={kind} onClose={() => setEditor(null)} onSave={save} />}
-      <Modal onClose={() => setDeleteItem(null)} open={Boolean(deleteItem)} title={`Nonaktifkan ${isRoom ? 'ruangan' : 'inventaris'}?`}>
+      {editor && <ResourceEditor initialValue={editor.initial} kind={kind} onClose={() => !saving && setEditor(null)} onSave={save} saving={saving} />}
+      <Modal onClose={() => !deleting && setDeleteItem(null)} open={Boolean(deleteItem)} title={`Nonaktifkan ${isRoom ? 'ruangan' : 'inventaris'}?`}>
         <p className="modal-copy">Data “{deleteItem?.name}” akan dinonaktifkan di sistem. Penghapusan ditolak otomatis bila masih terkait pengajuan aktif.</p>
         <div className="modal-actions">
-          <Button onClick={() => setDeleteItem(null)} variant="secondary">Batal</Button>
-          <Button onClick={deleteResource} variant="destructive">Nonaktifkan</Button>
+          <Button disabled={deleting} onClick={() => setDeleteItem(null)} variant="secondary">Batal</Button>
+          <Button loading={deleting} onClick={deleteResource} variant="destructive">Nonaktifkan</Button>
         </div>
       </Modal>
     </div>
@@ -623,10 +633,7 @@ export function ResourceDetail({ kind, ctx }) {
       <div className="logistik-detail-actions">
         <Button onClick={() => navigate(`/logistik/${isRoom ? 'ruangan' : 'inventaris'}`, { state: { editId: item.id } })} variant="secondary">Ubah Data</Button>
         <Button onClick={() => {
-          const root = document.documentElement
-          root.classList.add('logistik-transition-back')
-          navigate(-1, { viewTransition: typeof document.startViewTransition === 'function' })
-          window.setTimeout(() => root.classList.remove('logistik-transition-back'), 500)
+          navigate(-1, { viewTransition: false })
         }} variant="secondary">Kembali ke daftar</Button>
       </div>
     </div>

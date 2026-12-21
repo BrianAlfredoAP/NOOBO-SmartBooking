@@ -1,6 +1,10 @@
-import { ArrowRight, CalendarDays, ClipboardList, ClipboardPlus } from 'lucide-react'
-import { Link, useOutletContext } from 'react-router'
-import Badge from '../../components/ui/Badge.jsx'
+import { useState } from 'react'
+import { ArrowRight, Building2, CalendarDays, ChevronRight, ClipboardList, ClipboardPlus } from 'lucide-react'
+import { Link, useNavigate, useOutletContext } from 'react-router'
+import { StatusBadge } from '../logistics/logisticsShared.jsx'
+import Button from '../../components/ui/Button.jsx'
+import Modal from '../../components/ui/Modal.jsx'
+import LoanLoadingSkeleton from '../../components/ui/LoanLoadingSkeleton.jsx'
 import { formatTimeRange } from '../../utils/time-format.js'
 
 const ACTIVE_CODES = new Set([
@@ -22,6 +26,8 @@ function formatShortDate(value) {
 
 function PeminjamHomePage() {
   const { profile, submittedApplications = [], dataLoading, dataError } = useOutletContext()
+  const [selected, setSelected] = useState(null)
+  const navigate = useNavigate()
   const active = submittedApplications.filter((item) => ACTIVE_CODES.has(item.status_code))
   const waitingPembina = submittedApplications.filter((item) => item.status_code === 'WAITING_PEMBINA' || item.status_code === 'SUBMITTED')
   const processingLogistik = submittedApplications.filter((item) => item.status_code === 'WAITING_LOGISTIK' || item.status_code === 'REVISION_LOGISTIK')
@@ -30,6 +36,8 @@ function PeminjamHomePage() {
     .sort((a, b) => (a.event?.date || '').localeCompare(b.event?.date || ''))
     .slice(0, 3)
   const latest = submittedApplications.slice(0, 3)
+
+  if (dataLoading) return <LoanLoadingSkeleton variant="dashboard" />
 
   return (
     <div className="borrower-dashboard">
@@ -76,7 +84,7 @@ function PeminjamHomePage() {
                 <span className="workspace-record__body">
                   <strong>{item.event?.name}</strong>
                   <small>{item.room?.name || 'Ruangan'} · {formatShortDate(item.event?.date)} · {formatTimeRange(item.event?.startTime, item.event?.endTime)}</small>
-                  <Badge tone="success">{item.status}</Badge>
+                  <StatusBadge status={item.status} />
                 </span>
               </Link>
             ))}
@@ -92,18 +100,25 @@ function PeminjamHomePage() {
       <section className="dashboard-section dashboard-activity" aria-labelledby="activity-title">
         <div className="dashboard-section__heading">
           <h2 id="activity-title">Pengajuan terbaru</h2>
+          <Link to="/peminjam/pengajuan">Lihat semua <ChevronRight size={17} aria-hidden="true" /></Link>
         </div>
         {latest.length ? (
-          <div className="status-list">
+          <div className="dashboard-latest-list">
             {latest.map((item) => (
-              <Link className="workspace-record" key={item.id} to={`/peminjam/pengajuan/${item.id}`}>
-                <span className="workspace-record__icon"><ClipboardList size={18} aria-hidden="true" /></span>
-                <span className="workspace-record__body">
-                  <strong>{item.event?.name}</strong>
-                  <small>{item.nomor_pengajuan || item.id} · {formatShortDate(item.event?.date)}</small>
-                  <Badge tone={item.status_code === 'COMPLETED' || item.status_code === 'ONGOING' || item.status_code === 'APPROVED_LOGISTIK' ? 'success' : item.status_code?.includes('REJECTED') ? 'danger' : 'warning'}>{item.status}</Badge>
+              <button className="dashboard-latest-card" key={item.id} onClick={() => setSelected(item)} type="button">
+                <span className="dashboard-latest-card__photo">
+                  {item.room?.photo || item.room?.foto
+                    ? <img alt="" loading="lazy" src={item.room.photo || item.room.foto} />
+                    : <Building2 size={25} aria-hidden="true" />}
                 </span>
-              </Link>
+                <span className="dashboard-latest-card__body">
+                  <strong>{item.event?.name}</strong>
+                  <small>{item.room?.name || 'Ruangan belum ditentukan'}</small>
+                  <small>{item.nomor_pengajuan || item.id} · {formatShortDate(item.event?.date)}</small>
+                  <StatusBadge status={item.status} />
+                </span>
+                <ChevronRight className="dashboard-latest-card__arrow" size={18} aria-hidden="true" />
+              </button>
             ))}
           </div>
         ) : (
@@ -113,6 +128,23 @@ function PeminjamHomePage() {
           </p>
         )}
       </section>
+      <Modal className="request-detail-modal" open={Boolean(selected)} onClose={() => setSelected(null)} title="Detail Pengajuan">
+        {selected && <div className="request-detail-modal__body">
+          <section className="request-detail-modal__section">
+            <header><h3>Status proses</h3><StatusBadge status={selected.status} /></header>
+            <dl><dt>Nomor pengajuan</dt><dd>{selected.nomor_pengajuan || selected.id}</dd><dt>Status Pembina</dt><dd>{selected.pembina || selected.supervisorStatus || 'Menunggu'}</dd><dt>Status Logistik</dt><dd>{selected.logistik || selected.logisticsStatus || 'Menunggu'}</dd></dl>
+          </section>
+          <section className="request-detail-modal__section">
+            <h3>Informasi peminjam dan kegiatan</h3>
+            <dl><dt>Peminjam</dt><dd>{selected.borrower?.name || profile.name}</dd><dt>Email peminjam</dt><dd>{selected.borrower?.email || profile.email || '—'}</dd><dt>WhatsApp</dt><dd>{selected.borrower?.whatsapp || profile.whatsapp || '—'}</dd><dt>Email Pembina</dt><dd>{selected.supervisorEmail || '—'}</dd><dt>Nama kegiatan</dt><dd>{selected.event?.name || '—'}</dd><dt>Tujuan</dt><dd>{selected.event?.purpose || '—'}</dd><dt>Peserta</dt><dd>{selected.event?.participants || 0} orang</dd><dt>Jadwal</dt><dd>{selected.event?.date || '—'}{selected.event?.endDate && selected.event.endDate !== selected.event.date ? ' – ' + selected.event.endDate : ''} · {selected.event?.startTime || ''}–{selected.event?.endTime || ''}</dd></dl>
+          </section>
+          <section className="request-detail-modal__section">
+            <h3>Ruangan &amp; fasilitas</h3>
+            <dl><dt>Ruangan dipilih</dt><dd>{selected.room?.name || '—'}</dd><dt>Gedung / lokasi</dt><dd>{selected.room?.building || '—'}</dd><dt>Lantai</dt><dd>{selected.room?.floor || '—'}</dd><dt>Kapasitas</dt><dd>{selected.room?.capacity ? selected.room.capacity + ' orang' : '—'}</dd><dt>Kondisi</dt><dd>{selected.room?.condition || '—'}</dd><dt>Fasilitas</dt><dd>{selected.room?.equipment?.join(', ') || '—'}</dd><dt>Logistik</dt><dd>{selected.logistics?.length ? selected.logistics.map(x => x.label + ' (' + x.quantity + ' ' + x.unit + ')').join(', ') : 'Tidak ada'}</dd></dl>
+          </section>
+          <Button onClick={() => { const id = selected.id; setSelected(null); navigate(`/peminjam/pengajuan/${id}`, { state: { from: '/peminjam' } }) }}>Buka halaman peminjaman</Button>
+        </div>}
+      </Modal>
     </div>
   )
 }

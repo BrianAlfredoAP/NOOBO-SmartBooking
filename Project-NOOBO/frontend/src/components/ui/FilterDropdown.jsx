@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 
-export default function FilterDropdown({ label, options, value, onChange }) {
+export default function FilterDropdown({ label, options, value, onChange, disabled = false }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
 
@@ -28,6 +28,7 @@ export default function FilterDropdown({ label, options, value, onChange }) {
         aria-expanded={open}
         aria-haspopup="menu"
         className={`logistik-filter-dropdown__trigger${open ? ' is-open' : ''}`}
+        disabled={disabled}
         onClick={() => setOpen((current) => !current)}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown') {

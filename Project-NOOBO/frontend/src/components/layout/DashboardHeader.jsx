@@ -31,7 +31,7 @@ export default function DashboardHeader({ home, notificationCount, className = '
               </div>
             )}
             {notificationCount !== null && notificationCount !== undefined && (
-              <Link aria-label={`Notifikasi, ${notificationCount} belum dibaca`} className="dashboard-notification" title="Notifikasi" state={{ from }} to={inbox} viewTransition>
+              <Link aria-label={`Notifikasi, ${notificationCount} belum dibaca`} className="dashboard-notification" title="Notifikasi" state={{ from }} to={inbox}>
                 <Bell size={20} aria-hidden="true" />
                 {notificationCount > 0 && <span className="dashboard-notification__count">{notificationCount > 99 ? '99+' : notificationCount}</span>}
               </Link>

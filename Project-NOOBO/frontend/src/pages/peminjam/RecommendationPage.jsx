@@ -37,6 +37,12 @@ function RecommendationPage() {
 
   const chosenPackage = recommendations.rooms.find((room) => room.id === selectedRoom) || recommendations.rooms[0]
   const activeLogistics = chosenPackage?.logistics || recommendations.logistics || []
+  const selectedPackage = recommendations.rooms.find((room) => room.id === selectedRoom)
+  const selectedPackageInvalid = !selectedRoom || Boolean(selectedPackage && (
+    !selectedPackage.fits
+    || !selectedPackage.available
+    || (selectedPackage.logistics || recommendations.logistics || []).some((item) => item.availableStock < item.quantity)
+  ))
 
   const confirmCancel = () => {
     clearRecommendations()
@@ -141,7 +147,7 @@ function RecommendationPage() {
 
       <div className="recommendation-actions">
         {!selectedRoom && <p className="recommendation-actions__hint"><CircleAlert size={15} aria-hidden="true" />Pilih satu paket ruangan untuk melanjutkan.</p>}
-        <Button disabled={!selectedRoom || submitting} onClick={continueToFpp} type="button">
+        <Button disabled={!selectedRoom || submitting || selectedPackageInvalid} onClick={continueToFpp} type="button" variant={selectedPackageInvalid ? 'muted' : 'primary'}>
           {submitting ? 'Memverifikasi ketersediaan…' : 'Dokumen & Pembina'}
           {!submitting && <ArrowRight size={16} aria-hidden="true" />}
         </Button>
