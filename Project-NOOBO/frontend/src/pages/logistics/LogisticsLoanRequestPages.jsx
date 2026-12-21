@@ -176,6 +176,7 @@ export function RequestDetail({ ctx, requestId = null, onClose = null }) {
 
   return (
     <div className="logistik-return-sheet-overlay">
+      {!onClose && <div aria-hidden="true" className="logistik-return-sheet-underlay"><RequestList ctx={ctx} /></div>}
       <button aria-label="Tutup detail pengajuan" className="logistik-return-sheet-backdrop" onClick={closeDetail} onWheel={(event) => event.preventDefault()} type="button" />
       <section aria-label="Detail pengajuan" aria-modal="true" className="logistik-return-sheet" role="dialog">
         <header className="logistik-return-sheet__header">

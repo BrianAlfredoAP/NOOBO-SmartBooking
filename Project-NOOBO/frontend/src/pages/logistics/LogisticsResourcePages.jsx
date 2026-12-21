@@ -167,15 +167,22 @@ export function Dashboard({ ctx }) {
           {todaySchedule.length ? (
             <>
             <div className="logistik-home-schedule" aria-label="Jadwal fasilitas hari ini" ref={scheduleRef}>
-              {todaySchedule.map((item) => (
-                <Link className="logistik-schedule-card" key={item.id} to={`/logistik/pengajuan/${item.id}`}>
-                  <span className="logistik-schedule-card__watermark" aria-hidden="true"><Building2 size={96} /></span>
-                  <strong>{item.event?.name || 'Peminjaman fasilitas'}</strong>
-                  <span><Clock3 size={16} />{item.event?.startTime || '--:--'}–{item.event?.endTime || '--:--'} WIB</span>
-                  <span><MapPin size={16} />{item.room?.name || 'Ruangan belum tercatat'}</span>
-                  <span className="logistik-schedule-status">{item.status_code === 'ONGOING' ? 'Sedang berlangsung' : 'Disetujui'}</span>
-                </Link>
-              ))}
+              {todaySchedule.map((item) => {
+                const photo = requestPhoto(item)
+                const scheduledRoom = item.room || item.allocations?.rooms?.[0]
+                const roomName = scheduledRoom?.name || scheduledRoom?.nama_ruangan || ''
+                return (
+                  <Link className="logistik-schedule-card" key={item.id} state={{ from: '/logistik' }} to={`/logistik/pengajuan/${item.id}`}>
+                    <span className="logistik-schedule-card__content">
+                      <strong>{item.event?.name || 'Peminjaman fasilitas'}</strong>
+                      <span><Clock3 size={16} />{item.event?.startTime || '--:--'}–{item.event?.endTime || '--:--'} WIB</span>
+                      <span><MapPin size={16} />{roomName || 'Ruangan belum tercatat'}</span>
+                      <StatusBadge status={item.status_code === 'ONGOING' ? 'Sedang berlangsung' : 'Disetujui'} />
+                    </span>
+                    {photo && <img alt={`Foto ${roomName || 'ruangan'}`} className="logistik-schedule-card__photo" loading="lazy" src={photo} />}
+                  </Link>
+                )
+              })}
             </div>
             {todaySchedule.length > 1 && (
               <div aria-label="Halaman jadwal" className="logistik-home-schedule-pagination" role="group">
@@ -225,7 +232,7 @@ export function Dashboard({ ctx }) {
         {latest.length ? (
           <div className="logistik-home-list">
             {latest.map((item) => (
-              <Link className="logistik-list-row logistik-home-request" key={item.id} to={`/logistik/pengajuan/${item.id}`}>
+              <Link className="logistik-list-row logistik-home-request" key={item.id} state={{ from: '/logistik' }} to={`/logistik/pengajuan/${item.id}`}>
                 <span className="logistik-home-card-photo">
                   {requestPhoto(item) ? <img alt="" loading="lazy" src={requestPhoto(item)} /> : <Building2 aria-hidden="true" size={26} />}
                 </span>
@@ -278,7 +285,7 @@ export function Dashboard({ ctx }) {
         {upcomingSchedule.length ? (
           <div className="logistik-home-list">
             {upcomingSchedule.map((item) => (
-              <Link className="logistik-list-row logistik-home-inspection" key={item.id} to={`/logistik/pengajuan/${item.id}`}>
+              <Link className="logistik-list-row logistik-home-inspection" key={item.id} state={{ from: '/logistik' }} to={`/logistik/pengajuan/${item.id}`}>
                 <span className="logistik-home-card-photo">
                   {requestPhoto(item) ? <img alt="" loading="lazy" src={requestPhoto(item)} /> : <Building2 aria-hidden="true" size={26} />}
                 </span>
