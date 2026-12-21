@@ -2151,6 +2151,117 @@ button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 }
 .loan-empty__history:hover { background: #f0f4f8; }
 
+.loan-skeleton {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.loan-skeleton__line,
+.loan-skeleton__icon,
+.loan-skeleton__avatar,
+.loan-skeleton__action {
+  display: block;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(100deg, #edf0f3 25%, #f7f8fa 42%, #edf0f3 60%);
+  background-size: 220% 100%;
+  animation: loan-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.loan-skeleton__line { width: 100%; height: 11px; }
+.loan-skeleton__line--title { width: 64%; height: 15px; }
+.loan-skeleton__line--detail { width: 82%; }
+.loan-skeleton__line--label { width: 42%; height: 9px; }
+.loan-skeleton__line--badge { width: 66px; height: 20px; border-radius: 999px; }
+.loan-skeleton__line--section { width: 52%; height: 16px; margin-bottom: 3px; }
+.loan-skeleton__record {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--noobo-border);
+  border-radius: 10px;
+  background: var(--noobo-white);
+}
+.loan-skeleton__icon { width: 36px; height: 36px; flex: 0 0 auto; }
+.loan-skeleton__record-copy { display: grid; flex: 1; gap: 9px; padding-top: 2px; }
+.loan-skeleton--list .loan-skeleton__record { min-height: 96px; }
+.loan-skeleton__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.loan-skeleton--dashboard { gap: 16px; }
+.loan-skeleton__greeting { display: flex; align-items: center; gap: 12px; padding: 2px 4px 4px; }
+.loan-skeleton__greeting > span:last-child { display: grid; flex: 1; gap: 8px; }
+.loan-skeleton__avatar { width: 52px; height: 52px; border-radius: 15px; }
+.loan-skeleton__summary {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--noobo-border);
+  border-radius: 12px;
+  background: var(--noobo-white);
+}
+.loan-skeleton__counts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 2px; }
+.loan-skeleton__counts .loan-skeleton__line { height: 34px; }
+.loan-skeleton__action { height: 48px; border-radius: 9px; }
+.loan-skeleton__section { display: grid; gap: 9px; margin-top: 2px; }
+@keyframes loan-skeleton-shimmer {
+  to { background-position-x: -220%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loan-skeleton__line,
+  .loan-skeleton__icon,
+  .loan-skeleton__avatar,
+  .loan-skeleton__action { animation: none; }
+}
+.route-loading-skeleton { display:grid; gap:12px; min-height:55vh; align-content:start; padding-top:4px; }
+.route-loading-skeleton__status {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:0 0 3px;
+  color:var(--noobo-muted);
+  font-size:12px;
+}
+.route-loading-skeleton__status > span {
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--noobo-blue);
+  animation:route-loading-pulse .8s ease-in-out infinite alternate;
+}
+.route-loading-skeleton__heading,
+.route-loading-skeleton__subheading,
+.route-loading-skeleton__panel,
+.route-loading-skeleton__panel span {
+  display:block;
+  border-radius:8px;
+  background:linear-gradient(100deg,#e5e9ee 15%,#f8fafc 38%,#e5e9ee 62%);
+  background-size:260% 100%;
+  animation:route-loading-shimmer 1.15s linear infinite;
+}
+.route-loading-skeleton__heading { width:55%; height:25px; margin:4px 0; }
+.route-loading-skeleton__subheading { width:78%; height:12px; margin-bottom:8px; }
+.route-loading-skeleton__panel { display:grid; gap:13px; padding:18px; border:1px solid var(--noobo-border); background-color:white; }
+.route-loading-skeleton__panel span { width:100%; height:12px; }
+.route-loading-skeleton__panel span:first-child { width:67%; height:16px; }
+.route-loading-skeleton__panel span:last-child { width:82%; }
+.route-loading-skeleton__panel--short { min-height:85px; }
+@media (prefers-reduced-motion: reduce) {
+  .route-loading-skeleton :is(.route-loading-skeleton__heading,.route-loading-skeleton__subheading,.route-loading-skeleton__panel,.route-loading-skeleton__panel span) { animation:none; }
+  .route-loading-skeleton__status > span { animation:none; }
+}
+@keyframes route-loading-pulse { to { opacity:.3; transform:scale(.8); } }
+@keyframes route-loading-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -160% 0; }
+}
+
 @page {
   size:A4;
   margin:14mm 13mm;

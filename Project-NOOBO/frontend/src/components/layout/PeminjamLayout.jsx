@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Navigate, Outlet, ScrollRestoration, useNavigate } from 'react-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate, useNavigation } from 'react-router'
 import { FileText, FolderOpen, History, Home, UserRound } from 'lucide-react'
 import DashboardHeader from './DashboardHeader.jsx'
 import BottomNavigation from './BottomNavigation.jsx'
 import PageContainer from './PageContainer.jsx'
+import RouteLoadingSkeleton from '../ui/RouteLoadingSkeleton.jsx'
 import { initialFsk } from '../../data/peminjam-demo.js'
 import { useAuth } from '../../context/auth-context.js'
 import { demoUser } from '../../data/demo-user.js'
@@ -42,6 +43,17 @@ function initialsOf(name) {
 }
 
 function PeminjamLayout() {
+  const navigation = useNavigation()
+  const location = useLocation()
+  const lastPathname = useRef(location.pathname)
+  const [routeLoading, setRouteLoading] = useState(false)
+  useEffect(() => {
+    if (lastPathname.current === location.pathname) return
+    lastPathname.current = location.pathname
+    setRouteLoading(true)
+    const timer = window.setTimeout(() => setRouteLoading(false), 320)
+    return () => window.clearTimeout(timer)
+  }, [location.pathname])
   const navigate = useNavigate()
   const { user, loading: sessionLoading, endDemoSession, startDemoSession } = useAuth()
   const [fsk, setFsk] = useState(() => ({ ...initialFsk, whatsapp: user?.whatsapp || '' }))
@@ -354,7 +366,9 @@ function PeminjamLayout() {
   return (
     <div className="app-shell app-shell--peminjam">
       <DashboardHeader home="/peminjam" notificationCount={unreadNotificationCount} />
-      <PageContainer className="app-main"><Outlet context={workflow} /></PageContainer>
+      <PageContainer className="app-main">
+        {navigation.state !== 'idle' || routeLoading ? <RouteLoadingSkeleton /> : <Outlet context={workflow} />}
+      </PageContainer>
       <BottomNavigation label="Navigasi Peminjam" items={navigationItems} />
       <ScrollRestoration />
     </div>

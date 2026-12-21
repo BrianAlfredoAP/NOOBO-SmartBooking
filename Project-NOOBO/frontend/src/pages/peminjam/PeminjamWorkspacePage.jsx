@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, CheckCheck, ClipboardList, Download, History, 
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router'
 import NotificationInbox from '../../components/layout/NotificationInbox.jsx'
 import Button from '../../components/ui/Button.jsx'
+import LoanLoadingSkeleton from '../../components/ui/LoanLoadingSkeleton.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import Badge from '../../components/ui/Badge.jsx'
@@ -454,7 +455,7 @@ export default function PeminjamWorkspacePage({ section }) {
           <h1>{titleMap[section]}</h1>
           <p className="page-description">Pantau pengajuan dan peminjaman yang masih berjalan.</p>
         </header>
-        {dataLoading ? <p role="status">Memuat peminjaman...</p> : dataError && !activeApplications.length ? (
+        {dataLoading ? <LoanLoadingSkeleton /> : dataError && !activeApplications.length ? (
           <section className="loan-empty" role="alert">
             <h2>Peminjaman gagal dimuat</h2>
             <Button onClick={() => window.location.reload()}>Coba lagi</Button>

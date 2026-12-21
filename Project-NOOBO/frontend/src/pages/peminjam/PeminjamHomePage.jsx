@@ -1,6 +1,7 @@
 import { ArrowRight, CalendarDays, ClipboardList, ClipboardPlus } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router'
 import Badge from '../../components/ui/Badge.jsx'
+import LoanLoadingSkeleton from '../../components/ui/LoanLoadingSkeleton.jsx'
 import { formatTimeRange } from '../../utils/time-format.js'
 
 const ACTIVE_CODES = new Set([
@@ -30,6 +31,8 @@ function PeminjamHomePage() {
     .sort((a, b) => (a.event?.date || '').localeCompare(b.event?.date || ''))
     .slice(0, 3)
   const latest = submittedApplications.slice(0, 3)
+
+  if (dataLoading) return <LoanLoadingSkeleton variant="dashboard" />
 
   return (
     <div className="borrower-dashboard">
