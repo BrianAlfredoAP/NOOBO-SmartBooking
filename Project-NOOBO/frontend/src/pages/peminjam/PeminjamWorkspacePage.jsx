@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, CalendarDays, CheckCheck, ClipboardList, Download, History, PackageCheck, Plus, Printer, Search, XCircle } from 'lucide-react'
+import { ArrowLeft, CalendarDays, CheckCheck, CircleCheck, ClipboardList, Clock3, Download, History, PackageCheck, Plus, Printer, Search, XCircle } from 'lucide-react'
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router'
 import NotificationInbox from '../../components/layout/NotificationInbox.jsx'
+import Badge from '../../components/ui/Badge.jsx'
 import Button from '../../components/ui/Button.jsx'
 import LoanLoadingSkeleton from '../../components/ui/LoanLoadingSkeleton.jsx'
 import Card from '../../components/ui/Card.jsx'
@@ -41,6 +42,31 @@ function TransactionFilters({ status, setStatus, start, setStart, end, setEnd, o
   )
 }
 
+function mapReturnFormItems(data) {
+  return [
+    ...(data.logistik || []).map((item) => ({
+      key: `log-${item.id_alokasi_logistik}`,
+      id_alokasi_logistik: item.id_alokasi_logistik,
+      label: item.nama_logistik,
+      photo: item.photo,
+      quantity: Number(item.jumlah_dipinjam || 1),
+      unit: item.satuan || 'unit',
+      returnedQuantity: String(item.jumlah_dipinjam ?? 1),
+      condition: 'Baik',
+    })),
+    ...(data.ruangan || []).map((room) => ({
+      key: `room-${room.id_alokasi_ruangan}`,
+      id_alokasi_ruangan: room.id_alokasi_ruangan,
+      label: `Ruangan: ${room.nama_ruangan}`,
+      photo: room.photo,
+      quantity: 1,
+      unit: 'ruang',
+      returnedQuantity: '1',
+      condition: 'Baik',
+    })),
+  ]
+}
+
 function SbpgForm({ record, submitReturnReport, onSubmitted }) {
   const [formItems, setFormItems] = useState([])
   const alreadySubmitted = Boolean(record.sbpg || record.returned || record.status_code === 'RETURN_REPORTED' || record.status_code === 'COMPLETED')
@@ -54,57 +80,82 @@ function SbpgForm({ record, submitReturnReport, onSubmitted }) {
   useEffect(() => {
     if (alreadySubmitted || record.status_code !== 'ONGOING') return
     let active = true
-    apiGetReturnForm(record.id)
-      .then((data) => {
+    let requestActive = false
+    const refreshPhotos = async (initial = false) => {
+      if (!active || requestActive) return
+      requestActive = true
+      try {
+        const data = await apiGetReturnForm(record.id)
         if (!active) return
-        const lines = [
-          ...(data.logistik || []).map((item) => ({
-            key: `log-${item.id_alokasi_logistik}`,
-            id_alokasi_logistik: item.id_alokasi_logistik,
-            label: item.nama_logistik,
-            quantity: Number(item.jumlah_dipinjam || 1),
-            unit: item.satuan || 'unit',
-            returnedQuantity: String(item.jumlah_dipinjam ?? 1),
-            condition: 'Baik',
-          })),
-          ...(data.ruangan || []).map((room) => ({
-            key: `room-${room.id_alokasi_ruangan}`,
-            id_alokasi_ruangan: room.id_alokasi_ruangan,
-            label: `Ruangan: ${room.nama_ruangan}`,
-            quantity: 1,
-            unit: 'ruang',
-            returnedQuantity: '1',
-            condition: 'Baik',
-          })),
-        ]
-        setFormItems(lines)
+        const latestItems = mapReturnFormItems(data)
+        setFormItems((current) => {
+          if (!current.length) return latestItems
+          const latestByKey = new Map(latestItems.map((item) => [item.key, item]))
+          return current.map((item) => {
+            const latest = latestByKey.get(item.key)
+            return latest && latest.photo !== item.photo ? { ...item, photo: latest.photo } : item
+          })
+        })
         setLoadError('')
-      })
-      .catch((error) => {
-        if (active) setLoadError(error.message)
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-    return () => { active = false }
+      } catch (error) {
+        if (active && initial) setLoadError(error.message)
+      } finally {
+        requestActive = false
+        if (active && initial) setLoading(false)
+      }
+    }
+
+    setLoading(true)
+    setLoadError('')
+    refreshPhotos(true)
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refreshPhotos()
+    }, 15000)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshPhotos()
+    }
+    window.addEventListener('focus', handleVisibilityChange)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', handleVisibilityChange)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
   }, [record.id, record.status_code, alreadySubmitted])
 
   if (alreadySubmitted) {
     const sbpg = record.sbpg
     const details = record.return_details || []
+    const completed = record.status_code === 'COMPLETED'
     return (
-      <Card>
-        <Badge tone={record.status_code === 'COMPLETED' ? 'success' : 'info'}>
-          {record.status_code === 'COMPLETED' ? 'Selesai diperiksa Logistik' : 'Menunggu Pemeriksaan Logistik'}
-        </Badge>
-        <p>{record.status_code === 'COMPLETED' ? 'Pengembalian telah diperiksa dan dinyatakan selesai oleh Logistik Kampus.' : 'Laporan pengembalian (SBPG) telah dikirim dan menunggu pemeriksaan Logistik Kampus.'}</p>
-        <InfoList rows={[
-          ['Waktu kirim', sbpg?.waktu_kirim ? new Date(sbpg.waktu_kirim).toLocaleString('id-ID', { hourCycle: 'h23', timeZone: 'Asia/Jakarta' }) : '-'],
-          ['Ketepatan waktu', sbpg?.status_ketepatan_waktu === 'TERLAMBAT' ? 'Terlambat' : sbpg?.status_ketepatan_waktu === 'TEPAT_WAKTU' ? 'Tepat waktu' : '-'],
-          ['Catatan peminjam', sbpg?.catatan_peminjam || 'Tidak ada catatan'],
-          ['Item dilaporkan', details.length ? details.map((d) => `${d.nama_ruangan ? `Ruangan ${d.nama_ruangan}` : d.nama_logistik || 'Item'}: ${d.jumlah_dikembalikan} (${d.kondisi_kembali})`).join(', ') : '-'],
-        ]} />
-      </Card>
+      <div className="sbpg-result">
+        <Card className={`sbpg-result__status${completed ? ' is-complete' : ''}`}>
+          <span className="sbpg-result__icon">{completed ? <CircleCheck size={22} /> : <Clock3 size={22} />}</span>
+          <div>
+            <StatusBadge status={record.status} />
+            <h2>{completed ? 'Pengembalian selesai' : 'Laporan berhasil dikirim'}</h2>
+            <p>{completed ? 'Logistik telah memeriksa pengembalian fasilitas.' : 'Laporan SBPG menunggu pemeriksaan Logistik Kampus.'}</p>
+          </div>
+        </Card>
+        <Card className="sbpg-result__details">
+          <h2>Ringkasan pengiriman</h2>
+          <InfoList rows={[
+            ['Waktu kirim', sbpg?.waktu_kirim ? `${new Date(sbpg.waktu_kirim).toLocaleString('id-ID', { dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Jakarta' })} WIB` : '—'],
+            ['Ketepatan waktu', sbpg?.status_ketepatan_waktu === 'TERLAMBAT' ? 'Terlambat' : sbpg?.status_ketepatan_waktu === 'TEPAT_WAKTU' ? 'Tepat waktu' : '—'],
+            ['Catatan', sbpg?.catatan_peminjam || 'Tidak ada catatan'],
+          ]} />
+        </Card>
+        <Card className="sbpg-result__items">
+          <h2>Barang yang dilaporkan</h2>
+          {details.length ? <div className="sbpg-result-list">{details.map((item, index) => (
+            <div className="sbpg-result-item" key={`${item.id_alokasi_logistik || item.id_alokasi_ruangan || item.nama_logistik || item.nama_ruangan}-${index}`}>
+              <span><strong>{item.nama_ruangan ? `Ruangan · ${item.nama_ruangan}` : item.nama_logistik || 'Item'}</strong><small>Dikembalikan {item.jumlah_dikembalikan} {item.satuan || 'unit'}</small></span>
+              <Badge tone={item.kondisi_kembali === 'Baik' ? 'success' : 'danger'}>{item.kondisi_kembali || 'Belum dicatat'}</Badge>
+            </div>
+          ))}</div> : <p className="sbpg-result__empty">Rincian barang belum tersedia.</p>}
+        </Card>
+      </div>
     )
   }
 
@@ -117,6 +168,7 @@ function SbpgForm({ record, submitReturnReport, onSubmitted }) {
   const complete = formItems.length > 0 && formItems.every(
     (item) => item.returnedQuantity !== '' && Number(item.returnedQuantity) >= 0 && Number(item.returnedQuantity) <= Number(item.quantity) && item.condition && (item.condition === 'Baik' || notes.trim()),
   )
+  const needsNote = formItems.some((item) => item.condition === 'Rusak' || item.condition === 'Hilang')
 
   const submit = async () => {
     if (submitting) return
@@ -146,33 +198,45 @@ function SbpgForm({ record, submitReturnReport, onSubmitted }) {
   return (
     <>
       <Card className="sbpg-form">
-        <h2>Checklist pengembalian</h2>
-        {deadline && <p>{record.event?.name} · batas kirim: {new Date(deadline).toLocaleString('id-ID', { hourCycle: 'h23', timeZone: 'Asia/Jakarta' })} WIB</p>}
+        <header className="sbpg-form__header">
+          <span className="sbpg-form__header-icon"><PackageCheck size={20} aria-hidden="true" /></span>
+          <div><h2>Checklist pengembalian</h2><p>Periksa jumlah dan kondisi setiap fasilitas.</p></div>
+        </header>
+        <div className="sbpg-form__deadline">
+          <span>Kegiatan</span><span className="sbpg-form__deadline-colon" aria-hidden="true">:</span><strong>{record.event?.name || 'Peminjaman'}</strong>
+          {deadline && <><span>Batas pengiriman</span><span className="sbpg-form__deadline-colon" aria-hidden="true">:</span><strong>{new Date(deadline).toLocaleString('id-ID', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hourCycle:'h23', timeZone:'Asia/Jakarta' })} WIB</strong></>}
+        </div>
         {formItems.map((item, index) => (
           <div className="sbpg-item" key={item.key}>
-            <strong>{item.label} · dipinjam {item.quantity} {item.unit}</strong>
-            <label className="form-field">
-              <span className="form-field__label">Jumlah dikembalikan</span>
-              <input className="form-control" min="0" max={item.quantity} type="number" value={item.returnedQuantity} onChange={(event) => setFormItems((current) => current.map((value, i) => (i === index ? { ...value, returnedQuantity: event.target.value } : value)))} />
-            </label>
-            <label className="form-field">
-              <span className="form-field__label">Kondisi barang</span>
-              <select className="form-control" value={item.condition} onChange={(event) => setFormItems((current) => current.map((value, i) => (i === index ? { ...value, condition: event.target.value } : value)))}>
-                <option value="">Pilih kondisi</option>
-                <option>Baik</option>
-                <option>Rusak</option>
-                <option>Hilang</option>
-              </select>
-            </label>
+            <header className="sbpg-item__header">
+              <span className={`sbpg-item__thumb${item.photo ? ' has-photo' : ''}`}>
+                {item.photo ? <img alt={`Foto ${item.label}`} loading="lazy" src={item.photo} /> : String(index + 1).padStart(2, '0')}
+              </span>
+              <div><strong>{item.label}</strong><small>Dipinjam {item.quantity} {item.unit}</small></div>
+            </header>
+            <div className="sbpg-item__fields">
+              <label className="form-field">
+                <span className="form-field__label">Jumlah kembali</span>
+                <input aria-label={`Jumlah kembali ${item.label}`} aria-invalid={item.returnedQuantity !== '' && (Number(item.returnedQuantity) > item.quantity || Number(item.returnedQuantity) < 0)} className={`form-control ${item.returnedQuantity !== '' && (Number(item.returnedQuantity) > item.quantity || Number(item.returnedQuantity) < 0) ? 'form-control--error' : ''}`} min="0" max={item.quantity} step="1" type="number" value={item.returnedQuantity} onChange={(event) => setFormItems((current) => current.map((value, i) => (i === index ? { ...value, returnedQuantity: event.target.value } : value)))} />
+                {Number(item.returnedQuantity) > item.quantity && <small className="form-field__message form-field__message--error">Jumlah tidak boleh melebihi {item.quantity} {item.unit}.</small>}
+              </label>
+              <label className="form-field">
+                <span className="form-field__label">Kondisi saat kembali</span>
+                <select aria-label={`Kondisi ${item.label}`} className="form-control" value={item.condition} onChange={(event) => setFormItems((current) => current.map((value, i) => (i === index ? { ...value, condition: event.target.value } : value)))}>
+                  <option value="">Pilih kondisi</option><option>Baik</option><option>Rusak</option><option>Hilang</option>
+                </select>
+              </label>
+            </div>
           </div>
         ))}
         <label className="form-field">
-          <span className="form-field__label">Catatan kerusakan atau kehilangan</span>
+          <span className="form-field__label">Catatan kerusakan atau kehilangan {needsNote && <span aria-hidden="true">*</span>}</span>
           <textarea className="form-control workflow-textarea" maxLength="500" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Wajib diisi jika ada barang rusak atau hilang" />
+          <span className="form-field__message">{needsNote ? 'Wajib diisi karena ada barang rusak atau hilang.' : 'Opsional · ' + notes.length + '/500 karakter'}</span>
         </label>
       </Card>
       {submitError && <p className="logistik-error" role="alert">{submitError}</p>}
-      <Button disabled={!complete || submitting} onClick={() => setConfirmOpen(true)}>
+      <Button className="sbpg-submit" disabled={!complete || submitting} onClick={() => setConfirmOpen(true)}>
         <PackageCheck size={16} />{submitting ? 'Mengirim…' : 'Konfirmasi pengiriman SBPG'}
       </Button>
       <Modal open={confirmOpen} onClose={() => !submitting && setConfirmOpen(false)} title="Kirim laporan pengembalian?">
