@@ -4,6 +4,12 @@ import { DATABASE_POOL } from '../database/database.constants.js';
 
 const ACTIVE_ALLOCATION = "status_alokasi NOT IN ('RELEASED', 'CANCELLED')";
 
+export interface RoomAllocationSlot {
+  id_ruangan: number;
+  tanggal_mulai: Date;
+  tanggal_selesai: Date;
+}
+
 @Injectable()
 export class AllocationsRepository {
   constructor(@Inject(DATABASE_POOL) private readonly pool: Pool) {}
@@ -44,5 +50,29 @@ export class AllocationsRepository {
     );
     const row = rows[0];
     return row ? Math.max(0, Number(row.tersedia)) : 0;
+  }
+
+  async findRoomAllocations(
+    roomIds: number[],
+    from: Date,
+    to: Date,
+  ): Promise<RoomAllocationSlot[]> {
+    if (roomIds.length === 0) return [];
+    const placeholders = roomIds.map(() => '?').join(', ');
+    const [rows] = await this.pool.execute<RowDataPacket[]>(
+      `SELECT id_ruangan, tanggal_mulai, tanggal_selesai
+       FROM alokasi_ruangan
+       WHERE id_ruangan IN (${placeholders})
+         AND ${ACTIVE_ALLOCATION}
+         AND tanggal_mulai < ?
+         AND tanggal_selesai > ?
+       ORDER BY tanggal_mulai ASC`,
+      [...roomIds, to, from],
+    );
+    return rows.map((row) => ({
+      id_ruangan: Number(row.id_ruangan),
+      tanggal_mulai: new Date(row.tanggal_mulai as string | Date),
+      tanggal_selesai: new Date(row.tanggal_selesai as string | Date),
+    }));
   }
 }

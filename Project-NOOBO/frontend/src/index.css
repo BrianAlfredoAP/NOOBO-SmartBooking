@@ -91,6 +91,9 @@ body {
 }
 
 html { overflow-y: scroll; scrollbar-gutter: stable; }
+html.has-mutation-loading::before { position:fixed; z-index:2147483647; top:0; left:0; width:34%; height:3px; background:#3478d4; box-shadow:0 0 10px rgb(52 120 212 / 65%); content:""; pointer-events:none; animation:mutation-progress 1.15s ease-in-out infinite; }
+@keyframes mutation-progress { 0% { transform:translateX(-110%); } 55% { transform:translateX(190%); } 100% { transform:translateX(310%); } }
+@media (prefers-reduced-motion:reduce) { html.has-mutation-loading::before { width:100%; animation:none; } }
 
 button,
 input,
@@ -723,26 +726,30 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
   min-height: 100dvh;
   align-content: start;
   justify-items: center;
-  gap: 44px;
+  gap: 0;
   padding: 0 0 max(24px, env(safe-area-inset-bottom));
+  background: #f5f7fa;
 }
 
 .approval-header {
   display: flex;
   width: 100%;
-  min-height: 64px;
+  min-height: 78px;
   align-items: center;
-  padding: max(10px, env(safe-area-inset-top)) 20px 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(18px, calc((100% - 760px) / 2)) 10px;
   background: var(--noobo-navy);
 }
 
+.approval-header .brand { display:flex; width:100%; max-width:760px; justify-content:flex-start; margin-inline:auto; }
+.approval-header .brand__logo { width:128px; }
 .approval-page > .ui-card {
-  width: calc(100% - 36px);
+  width: min(calc(100% - 32px),760px);
+  margin-top: 20px;
 }
 
 .approval-placeholder {
   width: min(100%, 560px);
-  padding: 30px;
+  padding: 24px;
 }
 
 .approval-placeholder .eyebrow {
@@ -759,6 +766,39 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
   border-top: 1px solid var(--noobo-border);
   color: var(--noobo-muted);
   font-size: 12px;
+}
+
+.approval-content.workflow-page {
+  width: min(calc(100% - 32px),760px);
+  max-width: 760px;
+  gap: 18px;
+  margin: 0 auto;
+  padding: 28px 0 36px;
+}
+.approval-content .workflow-heading { display:grid; gap:9px; margin:0; }
+.approval-content .workflow-heading .eyebrow { margin:0; color:var(--noobo-blue); font-size:11px; font-weight:750; letter-spacing:.09em; line-height:1.45; overflow-wrap:anywhere; }
+.approval-content .workflow-heading h1 { color:var(--noobo-navy); font-size:clamp(25px,4.5vw,34px); line-height:1.14; overflow-wrap:anywhere; }
+.approval-content .workflow-heading .page-description { max-width:620px; margin:0; color:var(--noobo-muted); font-size:14px; line-height:1.55; }
+.approval-content .ui-card { border:1px solid #e1e8f0; border-radius:14px; background:#fff; box-shadow:0 4px 16px rgb(22 42 65 / 4%); }
+.approval-state-card { display:grid; gap:14px; padding:16px; }
+.approval-result-badge { justify-self:start; max-width:100%; padding:7px 11px; font-size:13px; line-height:1.4; white-space:normal; }
+.approval-state-details { display:grid; gap:10px; }
+.approval-state-details p { display:grid; gap:3px; margin:0; color:var(--noobo-text); font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.approval-state-details p span { color:var(--noobo-muted); font-size:11px; font-weight:650; }
+.approval-details-card { gap:16px; padding:20px; }
+.approval-details-card > h2 { margin:0; color:var(--noobo-navy); font-size:18px; font-weight:700; letter-spacing:-.02em; }
+.approval-details-card .confirmation-details { gap:0; }
+.approval-details-card .confirmation-details > div { grid-template-columns:minmax(135px,.65fr) minmax(0,1.35fr); gap:14px; padding:10px 0; border-bottom:1px solid #edf1f5; font-size:13px; line-height:1.5; }
+.approval-details-card .confirmation-details > div:last-child { padding-bottom:0; border-bottom:0; }
+.approval-details-card .confirmation-details dt { color:var(--noobo-muted); font-weight:500; }
+.approval-details-card .confirmation-details dd { min-width:0; color:#26364d; font-weight:600; }
+.approval-actions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.approval-actions .ui-button { min-height:48px; border-radius:10px; font-size:14px; }
+@media (max-width:520px) {
+  .approval-content.workflow-page { gap:14px; padding-top:20px; }
+  .approval-details-card { gap:12px; padding:16px; }
+  .approval-details-card .confirmation-details > div { grid-template-columns:minmax(0,1fr); gap:3px; padding:9px 0; }
+  .approval-actions { grid-template-columns:minmax(0,1fr); gap:9px; }
 }
 
 .not-found {
@@ -797,6 +837,20 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
   cursor: pointer;
   font-weight: 600;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.ui-button__loading-dots { display:inline-flex; align-items:center; gap:3px; }
+.ui-button__loading-dots i { width:4px; height:4px; border-radius:50%; background:currentColor; animation:ui-button-dot 1s ease-in-out infinite; }
+.ui-button__loading-dots i:nth-child(2) { animation-delay:.15s; }
+.ui-button__loading-dots i:nth-child(3) { animation-delay:.3s; }
+@keyframes ui-button-dot { 0%,60%,100% { opacity:.35; transform:translateY(0); } 30% { opacity:1; transform:translateY(-3px); } }
+.ui-button:disabled .ui-button__loading-dots i { animation-play-state:running; }
+.notification-action-dots { display:inline-flex; align-items:center; gap:3px; }
+.notification-action-dots i { width:4px; height:4px; border-radius:50%; background:currentColor; animation:ui-button-dot 1s ease-in-out infinite; }
+.notification-action-dots i:nth-child(2) { animation-delay:.15s; }
+.notification-action-dots i:nth-child(3) { animation-delay:.3s; }
+@media (prefers-reduced-motion:reduce) {
+  .ui-button__loading-dots i,.notification-action-dots i { animation:none; opacity:1; }
 }
 
 .ui-button:disabled {
@@ -1517,6 +1571,12 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
 .workflow-empty p { margin: 0; color: var(--noobo-muted); font-size: 13px; }
 .modal-copy { margin: 0; color: var(--noobo-text); font-size: 13px; line-height: 1.6; }
 .ui-modal.workflow-modal { width: min(100%, 392px); }
+.ai-loading-card { display: grid; justify-items: center; gap: 10px; width: min(100%, 360px); padding: 26px 22px; text-align: center; }
+.ai-loading-card h2 { margin: 0; color: var(--noobo-navy); font-size: 16px; }
+.ai-loading-card p { margin: 0; color: var(--noobo-muted); font-size: 12px; line-height: 1.55; }
+.ai-loading-badge { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--noobo-border); border-radius: 999px; background: var(--noobo-light); color: var(--noobo-blue); }
+.ai-loading-spinner { animation: notification-spin 0.85s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ai-loading-spinner { animation-duration: 2s; } }
 .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 18px; }
 .modal-actions .ui-button { padding-inline: 8px; font-size: 11px; }
 .fpp-summary-card { gap: 13px; }
@@ -1843,7 +1903,7 @@ button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 .logistik-filter select:focus-visible,.logistik-status-filter .logistik-select-control:focus-visible { border-color:#9db6d1; outline:3px solid rgb(49 95 141 / 13%); outline-offset:1px; }
 .logistik-filter select option,.logistik-status-filter .logistik-select-control option { min-height:34px; padding:8px 10px; background:#fff; color:#26364d; }
 .logistik-filter-dropdown { position:relative; z-index:1; display:grid; min-width:0; gap:5px; }
-.logistik-filter-dropdown:has(.logistik-filter-dropdown__trigger.is-open) { z-index:30; }
+.logistik-filter-dropdown:has(.logistik-filter-dropdown__trigger.is-open) { z-index:10; }
 .logistik-filter-dropdown__label { color:var(--noobo-muted); font-size:11px; font-weight:600; }
 .logistik-filter-dropdown__trigger { display:flex; width:100%; min-height:40px; align-items:center; justify-content:space-between; gap:10px; padding:0 12px; border:1px solid var(--noobo-border); border-radius:8px; background:#fff; color:var(--noobo-text); font-size:12px; text-align:left; cursor:pointer; transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease; }
 .logistik-filter-dropdown__trigger:hover { border-color:#b8c8d9; background:#fcfdff; }
@@ -1851,7 +1911,7 @@ button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 .logistik-filter-dropdown__trigger > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .logistik-filter-dropdown__trigger > svg { flex:0 0 auto; color:#66788d; transition:transform .16s ease; }
 .logistik-filter-dropdown__trigger > svg.is-open { transform:rotate(180deg); }
-.logistik-filter-dropdown__menu { position:absolute; z-index:40; top:calc(100% + 6px); right:0; left:0; display:grid; max-height:min(60vh,300px); overflow-y:auto; padding:5px; border:1px solid #dce4ec; border-radius:10px; background:#fff; box-shadow:0 12px 28px rgb(22 42 65 / 16%); }
+.logistik-filter-dropdown__menu { position:absolute; z-index:10; top:calc(100% + 6px); right:0; left:0; display:grid; max-height:min(60vh,300px); overflow-y:auto; padding:5px; border:1px solid #dce4ec; border-radius:10px; background:#fff; box-shadow:0 12px 28px rgb(22 42 65 / 16%); }
 .logistik-filter-dropdown__option { display:flex; min-height:38px; align-items:center; justify-content:space-between; gap:12px; padding:0 10px; border:0; border-radius:6px; background:#fff; color:#334155; font-family:inherit; font-size:12px; font-weight:550; text-align:left; cursor:pointer; }
 .logistik-filter-dropdown__option:hover,.logistik-filter-dropdown__option:focus-visible { outline:0; background:#f3f6f9; }
 .logistik-filter-dropdown__option.is-selected { background:var(--noobo-navy); color:#fff; }
@@ -1901,10 +1961,12 @@ button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 .logistik-inspection-page { gap:12px; }
 .logistik-inspection-page > .workflow-heading h1 { overflow-wrap:anywhere; line-height:1.25; }
 .logistik-inspection-page > .ui-card { display:grid; min-width:0; gap:14px; padding:15px; box-shadow:none; }
-.logistik-inspection-card-heading { display:flex; min-width:0; align-items:center; justify-content:space-between; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--noobo-border); }
-.logistik-inspection-card-heading h2 { margin:0; color:var(--noobo-text); font-size:15px; line-height:1.35; overflow-wrap:anywhere; }
+.logistik-inspection-card-heading { display:flex; min-width:0; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--noobo-border); }
+.logistik-inspection-card-heading h2 { min-width:0; margin:0; color:var(--noobo-text); font-size:15px; font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
 .logistik-inspection-status { flex:0 0 auto; color:var(--noobo-muted); font-size:11px; text-align:right; }
 .logistik-inspection-summary .confirmation-details > div { grid-template-columns:minmax(100px,.8fr) minmax(0,1.2fr); gap:9px; font-size:12px; }
+.logistik-inspection-summary .confirmation-details dt { color:var(--noobo-text); font-weight:700; overflow-wrap:anywhere; }
+.logistik-inspection-summary .confirmation-details dd { min-width:0; overflow-wrap:anywhere; }
 .logistik-inspection-report { gap:12px !important; }
 .logistik-return-lines { gap:8px; }
 .logistik-return-line { min-width:0; gap:9px; padding:10px 0; border:0; border-bottom:1px solid var(--noobo-border); border-radius:0; background:transparent; }
@@ -1915,7 +1977,11 @@ button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 .logistik-return-line__quantities > span { display:grid; min-width:0; gap:3px; padding:7px 0; border-top:1px solid #eceff2; border-radius:0; background:transparent; }
 .logistik-return-line__quantities small { font-size:10px; }
 .logistik-return-line__quantities strong { color:var(--noobo-text); font-size:12px; overflow-wrap:anywhere; }
-.logistik-return-line__note { margin:0; padding-top:8px; border-top:1px solid var(--noobo-border); color:var(--noobo-muted); font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
+.logistik-return-line__note { display:grid; gap:8px; margin:0; padding-top:8px; border-top:1px solid var(--noobo-border); }
+.logistik-return-finding-field { display:grid; min-width:0; gap:4px; color:var(--noobo-muted); font-size:11px; line-height:1.5; }
+.logistik-return-finding-field .form-control { min-width:0; font-size:12px; }
+.logistik-return-finding-field .logistik-textarea { min-height:58px; }
+.logistik-return-borrower-note { margin:0; color:var(--noobo-muted); font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
 .logistik-borrower-note { display:grid; gap:4px; padding:10px 0 0; border-top:1px solid var(--noobo-border); border-radius:0; background:transparent; }
 .logistik-borrower-note > span { color:var(--noobo-muted); font-size:10px; font-weight:650; }
 .logistik-borrower-note > p { margin:0; color:var(--noobo-text); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
@@ -1927,41 +1993,6 @@ button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 .logistik-inspection-form .logistik-textarea { min-height:92px; }
 .logistik-inspection-form-icon { display:none; }
 
-/* ── Per-item inspection styles (inline with return lines) ── */
-.logistik-return-line { border-top:1px solid var(--noobo-border); padding:12px 0; display:grid; gap:8px; }
-.logistik-return-line:first-child { border-top:none; }
-.logistik-return-line.is-inspecting { background:var(--noobo-light); border-radius:var(--radius-md); padding:12px; margin:0 -4px; }
-.logistik-return-line.has-findings .logistik-return-line__heading strong { color:var(--noobo-warning); }
-
-/* Finding list (shown inside each return line) */
-.logistik-finding-list { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
-.logistik-finding-list__item { display:flex; align-items:baseline; gap:7px; font-size:12px; color:var(--noobo-text); padding:5px 8px; background:var(--noobo-warning-bg); border-radius:var(--radius-sm); }
-.logistik-finding-type { flex-shrink:0; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:1px 6px; border-radius:100px; }
-.logistik-finding-type--damaged,.logistik-finding-type--lost { background:#fde8e8; color:var(--noobo-danger); }
-.logistik-finding-type--incomplete { background:var(--noobo-warning-bg); color:var(--noobo-warning); }
-.logistik-finding-desc { flex:1; }
-.logistik-finding-remove { flex-shrink:0; background:none; border:none; cursor:pointer; color:var(--noobo-muted); font-size:11px; padding:0 3px; border-radius:3px; line-height:1; }
-.logistik-finding-remove:hover { color:var(--noobo-danger); }
-
-/* Toggle button — "Catat temuan" per baris */
-.logistik-return-line__inspect-toggle { display:block; font-size:12px; font-weight:600; color:var(--noobo-blue); background:none; border:1.5px solid var(--noobo-border); border-radius:var(--radius-sm); padding:5px 12px; cursor:pointer; transition:border-color .15s, color .15s; text-align:left; }
-.logistik-return-line__inspect-toggle:hover { border-color:var(--noobo-blue); }
-.logistik-return-line__inspect-toggle.is-cancel { color:var(--noobo-muted); border-color:var(--noobo-border); margin-top:4px; }
-.logistik-return-line__inspect-wrap { display:grid; gap:6px; }
-
-/* Inline finding form */
-.logistik-inline-finding-form { display:grid; gap:7px; padding-top:4px; }
-.logistik-inline-finding-form__row { display:grid; grid-template-columns:1fr 64px auto; gap:6px; align-items:center; }
-.logistik-inline-finding-form .logistik-textarea { min-height:52px; font-size:12px; }
-.logistik-inline-finding-form__add { padding:0 12px; height:38px; font-size:12px; font-weight:600; background:var(--noobo-navy); color:#fff; border:none; border-radius:var(--radius-sm); cursor:pointer; white-space:nowrap; transition:background .15s; }
-.logistik-inline-finding-form__add:hover { background:var(--noobo-blue); }
-
-/* Findings summary (before submit) */
-.logistik-findings-summary { padding:11px 13px; background:var(--noobo-warning-bg); border:1.5px solid var(--noobo-warning); border-radius:var(--radius-md); font-size:12px; }
-.logistik-findings-summary__title { margin:0 0 7px; font-size:12px; font-weight:700; color:var(--noobo-warning); }
-.logistik-findings-summary ul { margin:0; padding-left:14px; display:grid; gap:4px; }
-.logistik-findings-summary li { display:flex; align-items:baseline; gap:6px; color:var(--noobo-text); line-height:1.45; }
-.logistik-findings-summary li strong { color:var(--noobo-navy); }
 .form-feedback--error { color:var(--noobo-danger); font-size:12px; margin:0; }
 .logistik-inspection-page .logistik-notice { border-color:var(--noobo-border); background:var(--noobo-white); color:var(--noobo-text); }
 .logistik-inspection-page > .ui-card { border-radius:8px; }
@@ -2518,6 +2549,7 @@ html:has(.app-shell--logistik .logistik-home),body:has(.app-shell--logistik .log
 .app-shell--logistik .logistik-page:not(.logistik-home) .logistik-request-card:active,
 .app-shell--logistik .logistik-page:not(.logistik-home) .logistik-list-row:active,
 .app-shell--logistik .workflow-page.logistik-profile-page .profile-menu-card:active { transform:scale(.99); }
+.app-shell--logistik .logistik-profile-page > .profile-logout { width:100%; min-height:46px; }
 .app-shell--logistik .logistik-data-home { gap:16px; }
 .app-shell--logistik .logistik-data-home > .workflow-heading { margin:0 0 2px; }
 .app-shell--logistik .logistik-data-home__heading h1 { font-size:22px; line-height:1.25; }
@@ -2534,26 +2566,45 @@ html:has(.app-shell--logistik .logistik-home),body:has(.app-shell--logistik .log
 .app-shell--logistik .logistik-main--no-bottom-nav .logistik-add-button:active { transform:translateX(-50%) scale(.985); }
 .app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link) svg { transform-origin:center; transition:transform .2s cubic-bezier(.2,.75,.25,1),color .18s ease; }
 .app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link):active svg { transform:scale(.9); }
-::view-transition-old(root) { animation:logistik-page-slide-out .34s cubic-bezier(.22,.61,.36,1) both; }
-::view-transition-new(root) { animation:logistik-page-slide-in .34s cubic-bezier(.22,.61,.36,1) both; }
-:root.logistik-transition-bottom::view-transition-old(root) { animation:logistik-sheet-background .38s cubic-bezier(.22,.61,.36,1) both; }
-:root.logistik-transition-bottom::view-transition-new(root) { animation:logistik-sheet-enter .38s cubic-bezier(.22,.61,.36,1) both; box-shadow:0 -14px 38px rgb(12 28 48 / 18%); }
-:root.logistik-transition-bottom-back::view-transition-old(root) { animation:logistik-sheet-exit .34s cubic-bezier(.22,.61,.36,1) both; }
-:root.logistik-transition-bottom-back::view-transition-new(root) { animation:logistik-sheet-background-enter .34s cubic-bezier(.22,.61,.36,1) both; }
-@keyframes logistik-page-slide-out { to { transform:translateX(-18%); opacity:.72; } }
+:root:not(:has(.app-shell--logistik))::view-transition-old(root) { animation:none !important; }
+:root:not(:has(.app-shell--logistik))::view-transition-new(root) { animation:logistik-page-slide-in .34s cubic-bezier(.22,.61,.36,1) both; }
 @keyframes logistik-page-slide-in { from { transform:translateX(100%); } to { transform:translateX(0); } }
-@keyframes logistik-sheet-background { to { transform:scale(.97); filter:brightness(.72); } }
-@keyframes logistik-sheet-enter { from { transform:translateY(100%); } to { transform:translateY(0); } }
-@keyframes logistik-sheet-exit { to { transform:translateY(100%); } }
-@keyframes logistik-sheet-background-enter { from { transform:scale(.97); filter:brightness(.72); } to { transform:scale(1); filter:brightness(1); } }
-:root.logistik-transition-back::view-transition-old(root) { animation:logistik-page-slide-out-back .34s cubic-bezier(.22,.61,.36,1) both; }
-:root.logistik-transition-back::view-transition-new(root) { animation:logistik-page-slide-in-back .34s cubic-bezier(.22,.61,.36,1) both; }
-@keyframes logistik-page-slide-out-back { to { transform:translateX(18%); opacity:.72; } }
-@keyframes logistik-page-slide-in-back { from { transform:translateX(-100%); } to { transform:translateX(0); } }
+:root:has(.app-shell--logistik)::view-transition-old(root),
+:root:has(.app-shell--logistik)::view-transition-new(root) { animation:none !important; }
 @media (prefers-reduced-motion:reduce) {
   .app-shell--logistik :is(a,button) { transition:none; }
   .app-shell--logistik :is(a,button) svg { transition:none; }
   ::view-transition-old(root),::view-transition-new(root) { animation:none !important; }
+}
+.logistik-page-skeleton { display:grid; min-width:0; gap:14px; padding:2px 0 16px; }
+.logistik-skeleton-heading { display:grid; gap:8px; margin-bottom:2px; }
+.logistik-page-skeleton__title,.logistik-page-skeleton__line { position:relative; overflow:hidden; border-radius:7px; background:#e9eef4; }
+.logistik-page-skeleton__title { width:min(54%,240px); height:26px; }
+.logistik-page-skeleton__card { display:grid; gap:12px; padding:16px; border:1px solid #e6ebf1; border-radius:14px; background:#fff; }
+.logistik-page-skeleton__line { width:78%; height:12px; }
+.logistik-page-skeleton__line.is-wide { width:92%; }
+.logistik-page-skeleton__line.is-short { width:48%; }
+.logistik-skeleton-hero { display:grid; min-height:150px; align-content:end; gap:12px; padding:18px; border-radius:16px; background:#e9eef4; }
+.logistik-skeleton-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.logistik-skeleton-metrics .logistik-page-skeleton__card { min-height:90px; align-content:center; padding:13px; }
+.logistik-skeleton-options,.logistik-skeleton-list { display:grid; gap:10px; }
+.logistik-skeleton-option { grid-template-columns:44px minmax(0,1fr); align-items:center; gap:8px 12px; min-height:82px; }
+.logistik-skeleton-option > span,.logistik-skeleton-row > span { width:42px; height:42px; border-radius:10px; background:#e9eef4; }
+.logistik-skeleton-option .logistik-page-skeleton__line:nth-of-type(2) { grid-column:2; }
+.logistik-skeleton-row { grid-template-columns:42px minmax(0,1fr) 24px; align-items:center; gap:12px; min-height:78px; padding:12px; }
+.logistik-skeleton-row > div { display:grid; min-width:0; gap:9px; }
+.logistik-skeleton-row > .logistik-page-skeleton__line { width:22px; height:22px; border-radius:50%; }
+.logistik-skeleton-detail { gap:16px; padding:18px; }
+.logistik-skeleton-detail-row { display:grid; grid-template-columns:minmax(76px,.7fr) minmax(0,1.3fr); gap:12px; padding-bottom:12px; border-bottom:1px solid #edf0f4; }
+.logistik-skeleton-detail-row:last-child { padding-bottom:0; border-bottom:0; }
+.logistik-page-skeleton--documents .logistik-skeleton-list { gap:18px; }
+.logistik-page-skeleton--documents .logistik-skeleton-row { min-height:112px; grid-template-columns:minmax(0,1fr); align-content:center; padding:20px; }
+.logistik-page-skeleton--documents .logistik-skeleton-row > span,.logistik-page-skeleton--documents .logistik-skeleton-row > .logistik-page-skeleton__line { display:none; }
+.logistik-page-skeleton--documents .logistik-skeleton-row > div { gap:14px; }
+.logistik-page-skeleton__title::after,.logistik-page-skeleton__line::after { position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgb(255 255 255 / 70%),transparent); content:""; transform:translateX(-100%); animation:logistik-skeleton-shimmer 1.2s ease-in-out infinite; }
+@keyframes logistik-skeleton-shimmer { to { transform:translateX(100%); } }
+@media (prefers-reduced-motion:reduce) {
+  .logistik-page-skeleton__title::after,.logistik-page-skeleton__line::after { animation:none; }
 }
 @media (min-width:600px) {
   .logistik-home-hero { padding-inline:24px; }

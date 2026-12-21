@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ClipboardCheck, ClipboardList, Database, House, UserRound } from 'lucide-react'
 import { Link, Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import DashboardHeader from './DashboardHeader.jsx'
@@ -34,6 +34,44 @@ function initialsOf(name) {
   return (name || 'LG').split(/\s+/).filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'LG'
 }
 
+function LogisticsPageSkeleton({ pathname }) {
+  const isDashboard = pathname === '/logistik'
+  const isDataHome = pathname === '/logistik/data'
+  const isNotification = pathname === '/logistik/notifikasi'
+  const isRoomOrInventoryList = pathname === '/logistik/ruangan' || pathname === '/logistik/inventaris'
+  const isApplicationList = pathname === '/logistik/pengajuan'
+  const isReturnList = pathname === '/logistik/pemeriksaan' || pathname === '/logistik/pengembalian'
+  const isDocumentList = pathname === '/logistik/dokumen'
+  const isProfile = pathname.startsWith('/logistik/profil')
+  const isDetail = /\/(ruangan|inventaris|pengajuan|pemeriksaan|pengembalian|dokumen)\/[^/]+/.test(pathname)
+
+  return (
+    <div aria-label="Memuat halaman Logistik" aria-live="polite" className={`logistik-page-skeleton logistik-page-skeleton--${isDashboard ? 'dashboard' : isDataHome ? 'data-home' : isNotification ? 'notifications' : isRoomOrInventoryList ? 'resource-list' : isApplicationList ? 'applications' : isReturnList ? 'returns' : isDocumentList ? 'documents' : isProfile ? 'profile' : isDetail ? 'detail' : 'default'}`} role="status">
+      <div className="logistik-skeleton-heading">
+        <div className="logistik-page-skeleton__title" />
+        {!isDashboard && <div className="logistik-page-skeleton__line is-short" />}
+      </div>
+      {isDashboard && (
+        <>
+          <div className="logistik-skeleton-hero">
+            <div className="logistik-page-skeleton__line is-short" />
+            <div className="logistik-page-skeleton__line is-wide" />
+            <div className="logistik-page-skeleton__line" />
+          </div>
+          <div className="logistik-skeleton-metrics">{Array.from({ length: 4 }, (_, index) => <div className="logistik-page-skeleton__card" key={index}><div className="logistik-page-skeleton__line is-short" /><div className="logistik-page-skeleton__line is-wide" /></div>)}</div>
+          <div className="logistik-page-skeleton__card"><div className="logistik-page-skeleton__line is-wide" /><div className="logistik-page-skeleton__line" /><div className="logistik-page-skeleton__line is-short" /></div>
+        </>
+      )}
+      {isDataHome && <div className="logistik-skeleton-options">{Array.from({ length: 2 }, (_, index) => <div className="logistik-page-skeleton__card logistik-skeleton-option" key={index}><span /><div className="logistik-page-skeleton__line is-wide" /><div className="logistik-page-skeleton__line" /></div>)}</div>}
+      {(isRoomOrInventoryList || isApplicationList || isReturnList || isDocumentList || isNotification || isProfile) && (
+        <div className="logistik-skeleton-list">{Array.from({ length: 4 }, (_, index) => <div className="logistik-page-skeleton__card logistik-skeleton-row" key={index}><span /><div><div className="logistik-page-skeleton__line is-wide" /><div className="logistik-page-skeleton__line is-short" /></div><div className="logistik-page-skeleton__line" /></div>)}</div>
+      )}
+      {isDetail && <div className="logistik-page-skeleton__card logistik-skeleton-detail">{Array.from({ length: 6 }, (_, index) => <div className="logistik-skeleton-detail-row" key={index}><div className="logistik-page-skeleton__line is-short" /><div className="logistik-page-skeleton__line is-wide" /></div>)}</div>}
+      {!isDashboard && !isDataHome && !isRoomOrInventoryList && !isApplicationList && !isReturnList && !isDocumentList && !isNotification && !isProfile && !isDetail && <div className="logistik-page-skeleton__card"><div className="logistik-page-skeleton__line is-wide" /><div className="logistik-page-skeleton__line" /><div className="logistik-page-skeleton__line is-short" /></div>}
+    </div>
+  )
+}
+
 function LogistikLayout() {
   const { user, endDemoSession, loading: sessionLoading } = useAuth()
   const navigate = useNavigate()
@@ -52,12 +90,15 @@ function LogistikLayout() {
   const [dataLoading, setDataLoading] = useState(true)
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [homeHeaderVisible, setHomeHeaderVisible] = useState(false)
+  const [pageLoading, setPageLoading] = useState(false)
+  const pageLoadingTimer = useRef(null)
+  const previousLocationKey = useRef(location.key)
 
   useEffect(() => {
     const onInternalLinkClick = (event) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null
-      if (!anchor || !anchor.closest('.app-shell--logistik') || anchor.closest('.peminjam-bottom-nav') || anchor.matches('.dashboard-notification') || anchor.target || anchor.hasAttribute('download')) return
+      if (!anchor || !anchor.closest('.app-shell--logistik') || anchor.matches('.dashboard-notification,.logistik-notification-back') || anchor.target || anchor.hasAttribute('download')) return
 
       const destination = new URL(anchor.href, window.location.href)
       if (destination.origin !== window.location.origin) return
@@ -66,18 +107,22 @@ function LogistikLayout() {
       if (target === current) return
 
       event.preventDefault()
-      const root = document.documentElement
-      const isBackLink = anchor.matches('.workflow-back-link,.logistik-notification-back,.logistik-section-header-back')
-      const isReturnDetailBack = isBackLink && (/^\/logistik\/(pemeriksaan|pengembalian)\/[^/]+/.test(location.pathname) || /^\/logistik\/dokumen\/sbpg\/[^/]+/.test(location.pathname))
-      root.classList.toggle('logistik-transition-back', isBackLink && !isReturnDetailBack)
-      root.classList.toggle('logistik-transition-bottom-back', isReturnDetailBack)
-      navigate(target, { viewTransition: typeof document.startViewTransition === 'function' })
-      window.setTimeout(() => root.classList.remove('logistik-transition-back', 'logistik-transition-bottom-back'), 500)
+      setPageLoading(true)
+      navigate(target, { viewTransition: false })
     }
 
     document.addEventListener('click', onInternalLinkClick, true)
     return () => document.removeEventListener('click', onInternalLinkClick, true)
   }, [location.hash, location.pathname, location.search, navigate])
+
+  useLayoutEffect(() => {
+    if (previousLocationKey.current === location.key) return undefined
+    previousLocationKey.current = location.key
+    setPageLoading(true)
+    window.clearTimeout(pageLoadingTimer.current)
+    pageLoadingTimer.current = window.setTimeout(() => setPageLoading(false), 500)
+    return () => window.clearTimeout(pageLoadingTimer.current)
+  }, [location.key])
 
   const refreshRequests = useCallback(async () => {
     const list = await apiListAllLoanRequests(100)
@@ -389,7 +434,9 @@ function LogistikLayout() {
         profile={isHomePage ? { label: 'Logistik', initials: profile.initials, photo: profile.avatarUrl } : null}
       />
       {(pullDistance > 8 || isRefreshing) && <div aria-label={isRefreshing ? 'Memuat ulang' : 'Tarik untuk memuat ulang'} className={`pull-refresh-indicator${isRefreshing ? ' is-refreshing' : ''}`} style={{ '--pull-distance': `${isRefreshing ? 0 : pullDistance}px` }}><span className="pull-refresh-spinner" /></div>}
-      <PageContainer className={`logistik-main${isHomePage ? '' : ' logistik-main--fixed-header'}${isNoBottomNavPage ? ' logistik-main--no-bottom-nav' : ''}`}><Outlet context={context} /></PageContainer>
+      <PageContainer aria-busy={pageLoading || dataLoading || undefined} className={`logistik-main${isHomePage ? '' : ' logistik-main--fixed-header'}${isNoBottomNavPage ? ' logistik-main--no-bottom-nav' : ''}`}>
+        {pageLoading || dataLoading ? <LogisticsPageSkeleton pathname={location.pathname} /> : <Outlet context={context} />}
+      </PageContainer>
       {!isNoBottomNavPage && <nav aria-label="Navigasi Logistik" className="peminjam-bottom-nav">
         {navItems.map(([to, label, Icon], index) => {
           const path = location.pathname

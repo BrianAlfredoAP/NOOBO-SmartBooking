@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FileText, PackageCheck, Printer, Search, X } from 'lucide-react'
 import LineChevron from '../../components/ui/LineChevron.jsx'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
-import Input from '../../components/ui/Input.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import FilterDropdown from '../../components/ui/FilterDropdown.jsx'
 import { apiGetLogisticsReturnDetail } from '../../api/client.js'
@@ -13,72 +12,15 @@ import SbpDocument from '../../components/documents/SbpDocument.jsx'
 import { InfoRows, PageTitle, StatusBadge } from './logisticsShared.jsx'
 import { requestDate } from './logisticsUtils.js'
 
-/* ── FindingForm — isolated per-item form with its own local state ── */
-function FindingForm({ onAdd, targetLabel }) {
-  const [type, setType] = useState('')
-  const [qty, setQty] = useState('1')
-  const [desc, setDesc] = useState('')
-  const [error, setError] = useState('')
-  const descRef = useRef(null)
-
-  const handleAdd = () => {
-    if (!type) { setError('Pilih jenis temuan.'); return }
-    if (!desc.trim()) { setError('Deskripsi wajib diisi.'); descRef.current?.focus(); return }
-    onAdd({ type, qty, desc: desc.trim() })
-    setType(''); setQty('1'); setDesc(''); setError('')
-  }
-
-  return (
-    <div className="logistik-inline-finding-form">
-      <div className="logistik-inline-finding-form__row">
-        <select
-          className="form-control"
-          onChange={(e) => { setType(e.target.value); setError('') }}
-          value={type}
-        >
-          <option value="">Kondisi / temuan…</option>
-          <option value="DAMAGED">Rusak</option>
-          <option value="LOST">Hilang</option>
-          <option value="INCOMPLETE">Tidak Lengkap</option>
-        </select>
-        <Input
-          aria-label="Jumlah"
-          min="1"
-          onChange={(e) => setQty(e.target.value)}
-          placeholder="Jml"
-          style={{ width: '64px' }}
-          type="number"
-          value={qty}
-        />
-        <button className="logistik-inline-finding-form__add" onClick={handleAdd} type="button">
-          Tambah
-        </button>
-      </div>
-      <textarea
-        aria-label={`Deskripsi temuan untuk ${targetLabel}`}
-        className="form-control logistik-textarea"
-        maxLength="500"
-        onChange={(e) => { setDesc(e.target.value); setError('') }}
-        placeholder="Deskripsi temuan…"
-        ref={descRef}
-        rows={2}
-        value={desc}
-      />
-      {error && <p className="form-feedback form-feedback--error" role="alert">{error}</p>}
-    </div>
-  )
+function findingTypeLabel(type) {
+  return { DAMAGED: 'Rusak', LOST: 'Hilang', INCOMPLETE: 'Tidak Lengkap' }[type] || type
 }
 
 export function DocumentList({ ctx, detail = false }) {
   const navigate = useNavigate()
   const { id } = useParams()
-  const location = useLocation()
   const navigateToDocument = (path, state) => {
-    const isSbpg = path.includes('/sbpg/')
-    const root = document.documentElement
-    if (isSbpg) root.classList.add('logistik-transition-bottom')
-    navigate(path, { state, viewTransition: typeof document.startViewTransition === 'function' })
-    if (isSbpg) window.setTimeout(() => root.classList.remove('logistik-transition-bottom'), 500)
+    navigate(path, { state, viewTransition: false })
   }
   const sbpRecords = ctx.requests.filter((item) => item.sbpPublished || item.sbp)
   const sbpgRecords = ctx.requests.filter((item) => Boolean(item.sbpg || item.returned))
@@ -173,14 +115,10 @@ export function ReturnList({ ctx, detail = false, background = null, requestId =
   const [selectedId, setSelectedId] = useState(null)
   const [detailRecord, setDetailRecord] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState('')
-  const [findings, setFindings] = useState([])            // accumulated list
-  const [draftError, setDraftError] = useState('')
   const [feedback, setFeedback] = useState('')
+  const [findingInputs, setFindingInputs] = useState({})
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  // track which item is currently being inspected (index into targetOptions)
-  const [currentItemIdx, setCurrentItemIdx] = useState(0)
   const [filter, setFilter] = useState(() => {
     if (background?.filter) return background.filter
     const status = new URLSearchParams(location.search).get('status')
@@ -234,33 +172,40 @@ export function ReturnList({ ctx, detail = false, background = null, requestId =
   }
   const item = (detailRecord && String(detailRecord.id) === String(id) ? detailRecord : null) || records.find((value) => String(value.id) === String(id))
 
+  const findingKey = (line, index) => String(line.id_detail_pengembalian || `${line.id_logistik || line.id_ruangan || 'item'}-${index}`)
+
+  const openInspectionConfirmation = () => {
+    const hasIncompleteFinding = (item?.return_details || []).some((line, index) => {
+      const finding = findingInputs[findingKey(line, index)]
+      return Boolean(finding?.type) !== Boolean(finding?.description?.trim())
+    })
+    if (hasIncompleteFinding) {
+      setFeedback('Lengkapi kondisi dan deskripsi pada temuan yang diisi.')
+      return
+    }
+    setFeedback('')
+    setConfirmOpen(true)
+  }
+
   const inspect = async () => {
     if (!item || submitting) return
     setSubmitting(true)
     setFeedback('')
     try {
-      const temuan = findings.map((f) => {
-        const parts = f.target ? f.target.split(':') : []
-        const targetPayload = parts[0] === 'log' && parts[1]
-          ? { id_logistik: Number(parts[1]) }
-          : parts[0] === 'room' && parts[1]
-            ? { id_ruangan: Number(parts[1]) }
-            : {}
-        return {
-          ...targetPayload,
-          jenis_temuan: f.type,
-          jumlah: Math.max(1, Number(f.qty) || 1),
-          deskripsi: f.desc,
-        }
+      const temuan = (item.return_details || []).flatMap((line, index) => {
+        const finding = findingInputs[findingKey(line, index)]
+        if (!finding?.type || !finding.description?.trim()) return []
+        return [{
+          ...(line.id_logistik ? { id_logistik: Number(line.id_logistik) } : {}),
+          ...(line.id_ruangan ? { id_ruangan: Number(line.id_ruangan) } : {}),
+          jenis_temuan: finding.type,
+          jumlah: 1,
+          deskripsi: finding.description.trim(),
+        }]
       })
-      await ctx.submitInspection(item.id, {
-        catatan: message.trim() || undefined,
-        ...(temuan.length ? { temuan } : {}),
-      })
+      await ctx.submitInspection(item.id, { temuan })
       setConfirmOpen(false)
       setFeedback('Pemeriksaan pengembalian selesai dan alokasi telah dilepas.')
-      setFindings([])
-      setMessage('')
       await loadDetail()
     } catch (error) {
       setConfirmOpen(false)
@@ -283,16 +228,6 @@ export function ReturnList({ ctx, detail = false, background = null, requestId =
     const hasReport = Boolean(item.sbpg || item.returned || item.status_code === 'RETURN_REPORTED' || item.status_code === 'COMPLETED')
     const isCompleted = item.status_code === 'COMPLETED'
     const returnDetails = item.return_details || []
-    const targetOptions = [
-      ...(item.allocations?.items || item.logistics || []).map((l) => ({
-        value: `log:${l.id_logistik ?? l.id}`,
-        label: `${l.nama_logistik ?? l.label} (${l.jumlah_dialokasikan ?? l.quantity ?? 1} ${l.satuan ?? l.unit ?? 'unit'})`,
-      })),
-      ...(item.allocations?.rooms || (item.room ? [{ id_ruangan: item.room.id, nama_ruangan: item.room.name }] : [])).map((r) => ({
-        value: `room:${r.id_ruangan}`,
-        label: `Ruangan: ${r.nama_ruangan}`,
-      })),
-    ]
     const inspectionHasil = item.inspection?.hasil
     const inspectionTemuan = item.inspection?.temuan || []
 
@@ -336,28 +271,24 @@ export function ReturnList({ ctx, detail = false, background = null, requestId =
                 <div className="logistik-return-lines">
                   {returnDetails.map((line, index) => {
                     const lineKey = line.id_detail_pengembalian || index
-                    const targetValue = line.id_alokasi_logistik
-                      ? `log:${line.id_alokasi_logistik}`
-                      : line.id_alokasi_ruangan
-                        ? `room:${line.id_alokasi_ruangan}`
-                        : `line:${index}`
+                    const inputKey = findingKey(line, index)
+                    const finding = findingInputs[inputKey] || { type: '', description: '' }
+                    const savedFinding = inspectionTemuan.find((entry) =>
+                      (line.id_logistik && Number(entry.id_logistik) === Number(line.id_logistik)) ||
+                      (line.id_ruangan && Number(entry.id_ruangan) === Number(line.id_ruangan))
+                    )
+                    const findingType = finding.type || savedFinding?.jenis_temuan || ''
+                    const findingDescription = finding.description || savedFinding?.deskripsi || ''
                     const lineName = line.nama_ruangan
                       ? `Ruangan: ${line.nama_ruangan}`
                       : line.nama_logistik || `Item #${index + 1}`
-                    const lineFindings = findings.filter((f) => f.target === targetValue)
-                    const isActive = currentItemIdx === lineKey
 
                     return (
-                      <div
-                        className={`logistik-return-line${isActive ? ' is-inspecting' : ''}${lineFindings.length ? ' has-findings' : ''}`}
-                        key={lineKey}
-                      >
+                      <div className="logistik-return-line" key={lineKey}>
                         {/* ── Baris data dari peminjam ── */}
                         <div className="logistik-return-line__heading">
                           <strong>{lineName}</strong>
-                          <span className="logistik-return-condition">
-                            {line.kondisi_kembali || 'Kondisi belum diisi'}
-                          </span>
+                          <span className="logistik-return-condition">{findingTypeLabel(line.kondisi_kembali || 'Belum diisi')}</span>
                         </div>
                         <div className="logistik-return-line__quantities">
                           <span>
@@ -369,63 +300,45 @@ export function ReturnList({ ctx, detail = false, background = null, requestId =
                             <strong>{line.jumlah_dikembalikan ?? '-'} {line.satuan || (line.nama_ruangan ? 'ruangan' : 'unit')}</strong>
                           </span>
                         </div>
-                        {line.catatan && <p className="logistik-return-line__note">{line.catatan}</p>}
-
-                        {/* ── Temuan yang sudah dicatat untuk baris ini ── */}
-                        {lineFindings.length > 0 && (
-                          <ul className="logistik-finding-list">
-                            {lineFindings.map((f, fi) => (
-                              <li className="logistik-finding-list__item" key={fi}>
-                                <span className={`logistik-finding-type logistik-finding-type--${f.type.toLowerCase()}`}>
-                                  {f.type}
-                                </span>
-                                <span className="logistik-finding-desc">{f.qty} unit — {f.desc}</span>
-                                <button
-                                  aria-label="Hapus temuan"
-                                  className="logistik-finding-remove"
-                                  onClick={() => setFindings((prev) => {
-                                    let count = -1
-                                    return prev.filter((x) => {
-                                      if (x.target !== targetValue) return true
-                                      count++
-                                      return count !== fi
-                                    })
-                                  })}
-                                  type="button"
-                                >
-                                  ✕
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-
-                        {/* ── Toggle form temuan per baris ── */}
-                        {!isCompleted && (
-                          isActive ? (
-                            <div className="logistik-return-line__inspect-wrap">
-                              <FindingForm
-                                onAdd={(finding) => setFindings((prev) => [...prev, { target: targetValue, ...finding }])}
-                                targetLabel={lineName}
-                              />
-                              <button
-                                className="logistik-return-line__inspect-toggle is-cancel"
-                                onClick={() => setCurrentItemIdx(-1)}
-                                type="button"
-                              >
-                                Tutup
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              className="logistik-return-line__inspect-toggle"
-                              onClick={() => setCurrentItemIdx(lineKey)}
-                              type="button"
-                            >
-                              {lineFindings.length ? 'Tambah temuan lagi' : 'Catat temuan'}
-                            </button>
-                          )
-                        )}
+                        <div className="logistik-return-line__note">
+                          <FilterDropdown
+                            disabled={isCompleted}
+                            label="Kondisi temuan"
+                            onChange={(option) => {
+                              const type = {
+                                Rusak: 'DAMAGED',
+                                Hilang: 'LOST',
+                                'Tidak Lengkap': 'INCOMPLETE',
+                              }[option] || ''
+                              setFindingInputs((current) => ({
+                                ...current, [inputKey]: { ...finding, type },
+                              }))
+                              setFeedback('')
+                            }}
+                            options={['Pilih kondisi', 'Rusak', 'Hilang', 'Tidak Lengkap']}
+                            value={{ DAMAGED: 'Rusak', LOST: 'Hilang', INCOMPLETE: 'Tidak Lengkap' }[findingType] || 'Pilih kondisi'}
+                          />
+                          <label className="logistik-return-finding-field">
+                            <span>Deskripsi temuan</span>
+                            <textarea
+                              aria-label={`Deskripsi temuan ${lineName}`}
+                              className="form-control logistik-textarea"
+                              disabled={isCompleted}
+                              maxLength="1000"
+                              onChange={(event) => {
+                                setFindingInputs((current) => ({
+                                  ...current,
+                                  [inputKey]: { ...finding, description: event.target.value },
+                                }))
+                                setFeedback('')
+                              }}
+                              placeholder="Tulis deskripsi temuan"
+                              rows={2}
+                              value={findingDescription}
+                            />
+                          </label>
+                          {line.catatan && <p className="logistik-return-borrower-note">Catatan peminjam: {line.catatan}</p>}
+                        </div>
                       </div>
                     )
                   })}
@@ -444,7 +357,7 @@ export function ReturnList({ ctx, detail = false, background = null, requestId =
                   ['Status pemeriksaan', inspectionHasil.status_pemeriksaan],
                   ['Catatan pemeriksa', inspectionHasil.catatan || 'Tidak ada catatan'],
                   ['Temuan', inspectionTemuan.length
-                    ? inspectionTemuan.map((t) => `${t.nama_logistik || t.nama_ruangan || 'Fasilitas'}: ${t.jenis_temuan} (${t.jumlah}) — ${t.deskripsi}`).join('; ')
+                    ? inspectionTemuan.map((t) => `${findingTypeLabel(t.jenis_temuan)} — ${t.deskripsi}`).join('; ')
                     : 'Tidak ada temuan kerusakan/kehilangan'],
                 ]} />
               </Card>
@@ -455,53 +368,14 @@ export function ReturnList({ ctx, detail = false, background = null, requestId =
                   <h2>Selesaikan pemeriksaan</h2>
                 </div>
 
-                {findings.length > 0 && (
-                  <div className="logistik-findings-summary">
-                    <p className="logistik-findings-summary__title">{findings.length} temuan tercatat</p>
-                    <ul>
-                      {findings.map((f, i) => {
-                        const opt = targetOptions.find((o) => o.value === f.target)
-                        const lineName = returnDetails.find((l, idx) => {
-                          const tv = l.id_alokasi_logistik ? `log:${l.id_alokasi_logistik}` : l.id_alokasi_ruangan ? `room:${l.id_alokasi_ruangan}` : `line:${idx}`
-                          return tv === f.target
-                        })
-                        const label = opt?.label || (lineName?.nama_logistik || lineName?.nama_ruangan) || f.target
-                        return (
-                          <li key={i}>
-                            <strong>{label}</strong> — {f.type} · {f.qty} unit · {f.desc}
-                            <button
-                              aria-label="Hapus"
-                              className="logistik-finding-remove"
-                              onClick={() => setFindings((prev) => prev.filter((_, idx) => idx !== i))}
-                              type="button"
-                            >✕</button>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                )}
-
-                <label className="form-field">
-                  <span className="form-field__label">Catatan umum pemeriksaan (opsional)</span>
-                  <textarea
-                    aria-label="Catatan pemeriksaan Logistik"
-                    className="form-control logistik-textarea"
-                    maxLength="1000"
-                    onChange={(event) => { setMessage(event.target.value); setFeedback('') }}
-                    placeholder="Catatan keseluruhan untuk laporan pemeriksaan…"
-                    value={message}
-                  />
-                </label>
-
                 {feedback && <p className="form-feedback" role="status">{feedback}</p>}
 
                 <Button
                   className="logistik-inspection-submit"
-                  disabled={submitting}
-                  onClick={() => setConfirmOpen(true)}
+                  loading={submitting}
+                  onClick={openInspectionConfirmation}
                 >
-                  {submitting ? 'Menyimpan…' : 'Selesaikan Pemeriksaan'}
+                  Selesaikan Pemeriksaan
                 </Button>
               </Card>
             )}
@@ -510,7 +384,7 @@ export function ReturnList({ ctx, detail = false, background = null, requestId =
               <p className="modal-copy">Alokasi ruangan dan logistik akan dilepas dan transaksi ditandai Selesai.</p>
               <div className="modal-actions">
                 <Button disabled={submitting} onClick={() => setConfirmOpen(false)} variant="secondary">Kembali</Button>
-                <Button disabled={submitting} onClick={inspect}>{submitting ? 'Menyimpan…' : 'Konfirmasi'}</Button>
+                <Button loading={submitting} onClick={inspect}>Konfirmasi</Button>
               </div>
             </Modal>
           </>

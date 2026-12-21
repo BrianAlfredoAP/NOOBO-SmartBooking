@@ -224,11 +224,12 @@ function LoginPage() {
 
           <Button
             className="auth-submit"
-            disabled={!formValid || loading}
+            disabled={!formValid}
+            loading={loading}
             size="lg"
             type="submit"
           >
-            <span>{loading ? 'Memeriksa…' : 'Login'}</span>
+            <span>Login</span>
             {!loading && <ArrowRight size={17} aria-hidden="true" />}
           </Button>
 
