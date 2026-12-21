@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AboutBrand from '../../components/layout/AboutBrand.jsx'
-import { CalendarCheck, ChevronRight, CircleHelp, ClipboardList, FileCheck2, Info, LogOut, PackageCheck, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
+import { CalendarCheck, CircleHelp, ClipboardList, FileCheck2, Info, LogOut, PackageCheck, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
+import LineChevron from '../../components/ui/LineChevron.jsx'
 import { Link } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
@@ -54,9 +55,9 @@ export function ProfilePage({ ctx, section }) {
         <BackLink to="/logistik/profil" />
         <PageTitle eyebrow="DUKUNGAN" title="Bantuan & Kontak" description="Panduan singkat untuk pekerjaan Logistik Kampus." />
         <div className="help-faq">
-          <details><summary>Bagaimana memproses pengajuan?<ChevronRight size={17} /></summary><p>Proses pengajuan setelah Pembina menyetujuinya. Periksa jadwal, kapasitas ruangan, ketersediaan, dan stok sebelum memberi keputusan.</p></details>
-          <details><summary>Kapan dokumen SBP tersedia?<ChevronRight size={17} /></summary><p>SBP resmi (PDF) dapat diterbitkan setelah pengajuan disetujui Pembina dan Logistik.</p></details>
-          <details><summary>Bagaimana memeriksa pengembalian?<ChevronRight size={17} /></summary><p>Buka transaksi yang memiliki laporan SBPG, periksa kondisi barang, catat temuan bila ada, lalu selesaikan pemeriksaan.</p></details>
+          <details><summary>Bagaimana memproses pengajuan?<LineChevron className="logistik-chevron" /></summary><p>Proses pengajuan setelah Pembina menyetujuinya. Periksa jadwal, kapasitas ruangan, ketersediaan, dan stok sebelum memberi keputusan.</p></details>
+          <details><summary>Kapan dokumen SBP tersedia?<LineChevron className="logistik-chevron" /></summary><p>SBP resmi (PDF) dapat diterbitkan setelah pengajuan disetujui Pembina dan Logistik.</p></details>
+          <details><summary>Bagaimana memeriksa pengembalian?<LineChevron className="logistik-chevron" /></summary><p>Buka transaksi yang memiliki laporan SBPG, periksa kondisi barang, catat temuan bila ada, lalu selesaikan pemeriksaan.</p></details>
         </div>
       </div>
     )
@@ -64,7 +65,7 @@ export function ProfilePage({ ctx, section }) {
   if (section === 'about') return <LogisticsAboutPage />
   return (
     <div className="workflow-page logistik-profile-page">
-      <header className="workflow-heading"><p className="eyebrow">AKUN LOGISTIK</p><h1>Profil Saya</h1></header>
+      <header className="workflow-heading logistik-data-home__heading"><h1>Profil Saya</h1></header>
       <Card className="profile-card">
         <div aria-hidden="true" className="dashboard-avatar">{p.initials}</div>
         <div className="profile-identity"><h2>{p.name}</h2><p>{p.roleLabel}</p></div>
@@ -75,9 +76,9 @@ export function ProfilePage({ ctx, section }) {
       </Card>
       <section className="profile-menu">
         <h2>Pengaturan &amp; informasi</h2>
-        <Link className="profile-menu-card" to="/logistik/profil/informasi"><UserRound size={19} /><span><strong>Informasi Petugas</strong><small>Lihat informasi akun.</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
-        <Link className="profile-menu-card" to="/logistik/profil/bantuan"><CircleHelp size={19} /><span><strong>Bantuan &amp; Kontak</strong><small>Panduan penggunaan layanan.</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
-        <Link className="profile-menu-card" to="/logistik/profil/tentang"><Info size={19} /><span><strong>Tentang NOOBO</strong><small>Informasi aplikasi dan fitur.</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
+        <Link className="profile-menu-card" to="/logistik/profil/informasi"><UserRound size={19} /><span><strong>Informasi Petugas</strong><small>Lihat informasi akun.</small></span><LineChevron className="logistik-chevron" /></Link>
+        <Link className="profile-menu-card" to="/logistik/profil/bantuan"><CircleHelp size={19} /><span><strong>Bantuan &amp; Kontak</strong><small>Panduan penggunaan layanan.</small></span><LineChevron className="logistik-chevron" /></Link>
+        <Link className="profile-menu-card" to="/logistik/profil/tentang"><Info size={19} /><span><strong>Tentang NOOBO</strong><small>Informasi aplikasi dan fitur.</small></span><LineChevron className="logistik-chevron" /></Link>
       </section>
       <Button className="profile-logout" onClick={() => setLogoutOpen(true)} variant="tertiary"><LogOut size={16} />Keluar</Button>
       <Modal onClose={() => setLogoutOpen(false)} open={logoutOpen} title="Keluar dari akun?">

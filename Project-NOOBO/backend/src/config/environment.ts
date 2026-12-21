@@ -18,6 +18,10 @@ export interface AppEnvironment {
   MAIL_USER?: string;
   MAIL_PASSWORD?: string;
   MAIL_FROM: string;
+  LLM_API_URL: string;
+  LLM_API_KEY?: string;
+  LLM_MODEL: string;
+  LLM_TIMEOUT_MS: number;
   SESSION_SECRET?: string;
 }
 
@@ -78,6 +82,17 @@ export function validateEnvironment(
     MAIL_USER: readOptionalString(environment, 'MAIL_USER'),
     MAIL_PASSWORD: readOptionalString(environment, 'MAIL_PASSWORD'),
     MAIL_FROM: readString('MAIL_FROM', 'no-reply@smartbooking.local'),
+    LLM_API_URL: readString(
+      'LLM_API_URL',
+      'https://api.openai.com/v1/chat/completions',
+    ),
+    LLM_API_KEY: readOptionalString(environment, 'LLM_API_KEY'),
+    LLM_MODEL: readString('LLM_MODEL', 'gpt-4o-mini'),
+    LLM_TIMEOUT_MS: parsePositiveNumber(
+      environment.LLM_TIMEOUT_MS,
+      'LLM_TIMEOUT_MS',
+      5000,
+    ),
     SESSION_SECRET: environment.SESSION_SECRET === undefined
       ? undefined
       : readString('SESSION_SECRET'),

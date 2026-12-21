@@ -1,15 +1,15 @@
-import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import Badge from '../../components/ui/Badge.jsx'
+import LineChevron from '../../components/ui/LineChevron.jsx'
 
 export function BackLink({ to, label = 'Kembali' }) {
-  return <Link className="workflow-back-link" to={to}><ArrowLeft size={17} />{label}</Link>
+  return <Link className="workflow-back-link" to={to}><LineChevron direction="left" size={17} />{label}</Link>
 }
 
 export function PageTitle({ eyebrow = 'AREA LOGISTIK', title, description }) {
   return (
     <header className="workflow-heading">
-      <p className="eyebrow">{eyebrow}</p>
+      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
       <h1>{title}</h1>
       {description && <p className="page-description">{description}</p>}
     </header>
