@@ -92,6 +92,7 @@ function FskPage() {
   }
 
   const selectedEquipment = equipmentCatalog.filter(({ id }) => selectedEquipmentIds.has(id))
+  const stepHasErrors = Object.keys(validateFskStep(fskStep, fsk, equipmentCatalog, [...selectedEquipmentIds])).length > 0
 
   return (
     <div className="workflow-page">
@@ -202,7 +203,7 @@ function FskPage() {
 
         <div className="workflow-actions">
           <Button disabled={submitting} onClick={goBack} type="button" variant="secondary">Kembali</Button>
-          <Button disabled={submitting} type="submit">
+          <Button disabled={submitting} type="submit" variant={stepHasErrors ? 'muted' : 'primary'}>
             {fskStep === stages.length - 1 ? (submitting ? 'Memproses dengan Noobo Ai Assistant…' : 'Lihat Rekomendasi') : 'Lanjut'}
             {!submitting && <ArrowRight size={16} aria-hidden="true" />}
           </Button>

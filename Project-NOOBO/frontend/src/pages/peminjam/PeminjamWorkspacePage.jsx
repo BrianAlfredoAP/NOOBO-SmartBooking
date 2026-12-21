@@ -6,7 +6,7 @@ import Button from '../../components/ui/Button.jsx'
 import LoanLoadingSkeleton from '../../components/ui/LoanLoadingSkeleton.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Modal from '../../components/ui/Modal.jsx'
-import Badge from '../../components/ui/Badge.jsx'
+import { StatusBadge } from '../logistics/logisticsShared.jsx'
 import { formatTimeRange } from '../../utils/time-format.js'
 import { apiDownloadSbpPdf, apiGetMyLoanRequest, apiGetReturnForm } from '../../api/client.js'
 
@@ -349,7 +349,7 @@ export default function PeminjamWorkspacePage({ section }) {
               <li>{record.logistik || record.logisticsStatus}</li>
             </ol>
           )}
-          <Badge tone={record.status_code === 'COMPLETED' || record.status_code === 'ONGOING' || record.status_code === 'APPROVED_LOGISTIK' ? 'success' : record.status_code?.includes('REJECTED') ? 'danger' : 'warning'}>{record.status}</Badge>
+          <StatusBadge status={record.status} />
         </Card>
         {actionError && <p className="logistik-error" role="alert">{actionError}</p>}
         <div className="workspace-actions">
@@ -499,7 +499,7 @@ export default function PeminjamWorkspacePage({ section }) {
                 <strong>{x.event?.name}</strong>
                 <small>{x.room?.name || 'Ruangan'} · {x.event?.date} · {formatTimeRange(x.event?.startTime, x.event?.endTime)} · {x.event?.participants} peserta</small>
                 <small>{x.nomor_pengajuan || x.id}</small>
-                <Badge tone={x.status_code === 'COMPLETED' || x.status_code === 'ONGOING' || x.status_code === 'APPROVED_LOGISTIK' ? 'success' : x.status_code?.includes('REJECTED') ? 'danger' : 'warning'}>{x.status}</Badge>
+                <StatusBadge status={x.status} />
               </span>
             </button>
           )) : (

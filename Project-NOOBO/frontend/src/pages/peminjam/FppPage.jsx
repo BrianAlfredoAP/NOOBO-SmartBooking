@@ -114,7 +114,7 @@ function FppPage() {
             <input checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} type="checkbox" />
             <span>Saya menyetujui Syarat dan Ketentuan pengajuan peminjaman.</span>
           </label>
-          <Button disabled={Boolean(pembinaError) || !termsAccepted} type="submit">Lanjut ke Konfirmasi<ArrowRight size={16} aria-hidden="true" /></Button>
+          <Button disabled={Boolean(pembinaError) || !termsAccepted} type="submit" variant={pembinaError || !termsAccepted ? 'muted' : 'primary'}>Lanjut ke Konfirmasi<ArrowRight size={16} aria-hidden="true" /></Button>
         </form>
       </Card>
 

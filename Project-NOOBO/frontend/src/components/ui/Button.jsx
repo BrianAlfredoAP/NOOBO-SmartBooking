@@ -6,6 +6,7 @@ const variants = {
   secondary: 'ui-button--secondary',
   tertiary: 'ui-button--tertiary',
   destructive: 'ui-button--destructive',
+  muted: 'ui-button--muted',
 }
 
 function Button({ variant = 'primary', size = 'md', className = '', loading = false, disabled = false, children, ...props }) {

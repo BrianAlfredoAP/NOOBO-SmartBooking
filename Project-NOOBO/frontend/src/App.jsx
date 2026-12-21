@@ -9,7 +9,8 @@ function App() {
     const loadingId = 'route-progress'
     let hideTimer
     let previousLocationKey = router.state.location.key
-    if (router.state.location.pathname.startsWith('/logistik')) {
+    const hasRouteProgress = (pathname) => pathname.startsWith('/logistik') || pathname.startsWith('/peminjam')
+    if (hasRouteProgress(router.state.location.pathname)) {
       setMutationLoading(loadingId, true)
       hideTimer = window.setTimeout(() => setMutationLoading(loadingId, false), 500)
     }
@@ -18,7 +19,7 @@ function App() {
       if (state.location.key === previousLocationKey) return
       previousLocationKey = state.location.key
       window.clearTimeout(hideTimer)
-      if (state.location.pathname.startsWith('/logistik')) {
+      if (hasRouteProgress(state.location.pathname)) {
         setMutationLoading(loadingId, true)
         hideTimer = window.setTimeout(() => setMutationLoading(loadingId, false), 500)
       } else {

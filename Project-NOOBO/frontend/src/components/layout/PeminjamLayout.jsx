@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate, useNavigation } from 'react-router'
 import { FileText, FolderOpen, History, Home, UserRound } from 'lucide-react'
 import DashboardHeader from './DashboardHeader.jsx'
@@ -45,16 +45,35 @@ function initialsOf(name) {
 function PeminjamLayout() {
   const navigation = useNavigation()
   const location = useLocation()
-  const lastPathname = useRef(location.pathname)
-  const [routeLoading, setRouteLoading] = useState(false)
-  useEffect(() => {
-    if (lastPathname.current === location.pathname) return
-    lastPathname.current = location.pathname
-    setRouteLoading(true)
-    const timer = window.setTimeout(() => setRouteLoading(false), 320)
-    return () => window.clearTimeout(timer)
-  }, [location.pathname])
   const navigate = useNavigate()
+  const previousLocationKey = useRef(location.key)
+  const pageLoadingTimer = useRef(null)
+  const [pageLoading, setPageLoading] = useState(false)
+  useEffect(() => {
+    const onInternalLinkClick = (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null
+      if (!anchor || !anchor.closest('.app-shell--peminjam') || anchor.matches('.dashboard-notification,.workflow-back-link') || anchor.target || anchor.hasAttribute('download')) return
+      const destination = new URL(anchor.href, window.location.href)
+      if (destination.origin !== window.location.origin) return
+      const target = `${destination.pathname}${destination.search}${destination.hash}`
+      const current = `${location.pathname}${location.search}${location.hash}`
+      if (target === current) return
+      event.preventDefault()
+      setPageLoading(true)
+      navigate(target)
+    }
+    document.addEventListener('click', onInternalLinkClick, true)
+    return () => document.removeEventListener('click', onInternalLinkClick, true)
+  }, [location.hash, location.pathname, location.search, navigate])
+  useLayoutEffect(() => {
+    if (previousLocationKey.current === location.key) return undefined
+    previousLocationKey.current = location.key
+    setPageLoading(true)
+    window.clearTimeout(pageLoadingTimer.current)
+    pageLoadingTimer.current = window.setTimeout(() => setPageLoading(false), 500)
+    return () => window.clearTimeout(pageLoadingTimer.current)
+  }, [location.key])
   const { user, loading: sessionLoading, endDemoSession, startDemoSession } = useAuth()
   const [fsk, setFsk] = useState(() => ({ ...initialFsk, whatsapp: user?.whatsapp || '' }))
   const [fskId, setFskId] = useState(null)
@@ -366,8 +385,8 @@ function PeminjamLayout() {
   return (
     <div className="app-shell app-shell--peminjam">
       <DashboardHeader home="/peminjam" notificationCount={unreadNotificationCount} />
-      <PageContainer className="app-main">
-        {navigation.state !== 'idle' || routeLoading ? <RouteLoadingSkeleton /> : <Outlet context={workflow} />}
+      <PageContainer aria-busy={navigation.state !== 'idle' || pageLoading || dataLoading || undefined} className="app-main">
+        {navigation.state !== 'idle' || pageLoading || dataLoading ? <RouteLoadingSkeleton pathname={location.pathname} /> : <Outlet context={workflow} />}
       </PageContainer>
       <BottomNavigation label="Navigasi Peminjam" items={navigationItems} />
       <ScrollRestoration />

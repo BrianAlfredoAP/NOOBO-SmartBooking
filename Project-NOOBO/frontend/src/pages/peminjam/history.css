@@ -38,7 +38,8 @@
 .archive-panel tbody th { font-size: 14px; }
 .archive-panel tbody tr:hover { background: #fafbfc; }
 .archive-panel small { display: block; margin-top: 5px; font-weight: 400; color: #647184; }
-.archive-panel td span { background: #eef1f5; padding: 6px 10px; font-size: 12px; border-radius: 20px; display: inline-block; text-align: center; }
+.archive-panel td > span:not(.ui-badge) { background: #eef1f5; padding: 6px 10px; font-size: 12px; border-radius: 20px; display: inline-block; text-align: center; }
+.archive-panel td > .ui-badge { width: fit-content; margin-bottom: 10px; }
 .archive-links a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
 .archive-links button { display: grid; place-items: center; height: 32px; padding: 7px; }
 .archive-note { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 55px 20px; background: #f8fafb; }
