@@ -1,26 +1,41 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, ChevronRight, ClipboardList, FileText, Search, ShieldCheck, XCircle } from 'lucide-react'
+import { Building2, CheckCircle2, FileText, Search, ShieldCheck, X, XCircle } from 'lucide-react'
+import LineChevron from '../../components/ui/LineChevron.jsx'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Modal from '../../components/ui/Modal.jsx'
-import Select from '../../components/ui/Select.jsx'
+import FilterDropdown from '../../components/ui/FilterDropdown.jsx'
+import SbpDocument from '../../components/documents/SbpDocument.jsx'
 import { formatTimeRange } from '../../utils/time-format.js'
 import { isAwaitingLogistics } from '../../utils/logistik-workflow.js'
 import { apiGetLogisticsRequestDetail } from '../../api/client.js'
-import { BackLink, InfoRows, PageTitle, StatusBadge } from './logisticsShared.jsx'
+import { InfoRows, StatusBadge } from './logisticsShared.jsx'
 import { logisticTabs } from './logisticsUtils.js'
 
 export function RequestList({ ctx }) {
+  const { rooms = [] } = ctx
   const location = useLocation()
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState(new URLSearchParams(location.search).get('status') === 'pending' ? 'Menunggu Logistik' : 'Semua')
-  const navigate = useNavigate()
+  const initialStatus = new URLSearchParams(location.search).get('status')
+  const [filter, setFilter] = useState(initialStatus === 'pending' ? 'Menunggu Logistik' : initialStatus === 'active' ? 'Peminjaman Aktif' : 'Semua')
+  const [selectedId, setSelectedId] = useState(null)
+  const requestPhoto = (request) => {
+    const room = request.room || request.allocations?.rooms?.[0]
+    if (room?.photo || room?.foto) return room.photo || room.foto
+    const roomId = room?.id || room?.id_ruangan
+    const roomName = room?.name || room?.nama_ruangan
+    return rooms.find((candidate) =>
+      (roomId && String(candidate.id) === String(roomId)) || (roomName && candidate.name === roomName)
+    )?.photo || ''
+  }
 
   const visible = ctx.requests.filter((item) => (
     `${item.id} ${item.nomor_pengajuan || ''} ${item.event?.name || ''} ${item.borrower?.name || ''}`.toLowerCase().includes(query.toLowerCase())
     && (filter === 'Semua'
-      || (filter === 'Menunggu Logistik'
+      || (filter === 'Peminjaman Aktif'
+        ? item.status_code === 'ONGOING'
+        : filter === 'Menunggu Logistik'
         ? isAwaitingLogistics(item)
         : filter === 'Ditolak'
           ? item.status_code === 'REJECTED_LOGISTIK' || item.status_code === 'REJECTED_PEMBINA' || item.status_code === 'CANCELLED'
@@ -30,40 +45,40 @@ export function RequestList({ ctx }) {
   ))
 
   return (
+    <>
     <div className="logistik-page">
-      <PageTitle eyebrow="TRANSAKSI PEMINJAMAN" title="Pengajuan Peminjaman" description="Periksa pengajuan yang masuk dan proses setelah persetujuan Pembina." />
+      <header className="workflow-heading logistik-data-home__heading"><h1>Pengajuan Peminjaman</h1></header>
       <label className="workspace-search">
         <Search size={17} />
         <input aria-label="Cari pengajuan" onChange={(event) => setQuery(event.target.value)} placeholder="Cari kegiatan, peminjam, atau nomor" value={query} />
       </label>
-      <div className="logistik-status-filter">
-        <Select className="logistik-select-control" label="Filter status" onChange={(event) => setFilter(event.target.value)} value={filter}>
-          {logisticTabs.map((item) => <option key={item.id} value={item.label}>{item.label}</option>)}
-        </Select>
-      </div>
+      <FilterDropdown label="Filter status" onChange={setFilter} options={logisticTabs.map((item) => item.label)} value={filter} />
       <div className="logistik-list">
         {visible.length ? visible.map((item) => (
-          <button className="logistik-request-card" key={item.id} onClick={() => navigate(`/logistik/pengajuan/${item.id}`, { state: { from: '/logistik/pengajuan' } })} type="button">
-            <span className="logistik-row-icon"><ClipboardList size={18} /></span>
+          <button className="logistik-request-card" key={item.id} onClick={() => setSelectedId(item.id)} type="button">
+            <span className="logistik-home-card-photo">
+              {requestPhoto(item) ? <img alt="" loading="lazy" src={requestPhoto(item)} /> : <Building2 aria-hidden="true" size={26} />}
+            </span>
             <span className="logistik-request-card__body">
               <strong>{item.event?.name}</strong>
-              <small>{item.borrower?.name} · {item.nomor_pengajuan || item.id}</small>
-              <small>{item.event?.date} · {item.room?.name || 'Ruangan'}</small>
-              <small>{item.event?.participants || 0} peserta</small>
+              <small>{item.nomor_pengajuan || item.id} · {item.event?.date} · {item.borrower?.name}</small>
               <StatusBadge status={item.status} />
             </span>
-            <ChevronRight size={18} />
+            <LineChevron className="logistik-chevron" />
           </button>
         )) : (
-          <Card className="logistik-empty">Tidak ada pengajuan yang sesuai filter.</Card>
+          <p className="logistik-filter-empty">Tidak ada pengajuan yang sesuai filter.</p>
         )}
       </div>
     </div>
+    {selectedId && <RequestDetail ctx={ctx} onClose={() => setSelectedId(null)} requestId={selectedId} />}
+    </>
   )
 }
 
-export function RequestDetail({ ctx }) {
-  const { id } = useParams()
+export function RequestDetail({ ctx, requestId = null, onClose = null }) {
+  const routeParams = useParams()
+  const id = requestId || routeParams.id
   const location = useLocation()
   const navigate = useNavigate()
   const [detail, setDetail] = useState(null)
@@ -103,8 +118,16 @@ export function RequestDetail({ ctx }) {
   }, [id])
 
   const item = detail || ctx.requests.find((entry) => String(entry.id) === String(id))
-  if (loading && !item) return <div className="logistik-page"><BackLink to={location.state?.from || '/logistik/pengajuan'} /><Card><p>Memuat detail pengajuan…</p></Card></div>
-  if (!item) return <div className="logistik-page"><BackLink to={location.state?.from || '/logistik/pengajuan'} /><Card><h2>Pengajuan tidak ditemukan</h2></Card></div>
+  if (loading && !item) return <div className="logistik-page"><Card><p>Memuat detail pengajuan…</p></Card></div>
+  if (!item) return <div className="logistik-page"><Card><h2>Pengajuan tidak ditemukan</h2></Card></div>
+
+  const closeDetail = () => {
+    if (onClose) {
+      onClose()
+      return
+    }
+    navigate(location.state?.from || '/logistik/pengajuan', { viewTransition: false })
+  }
 
   const awaitingLogistics = item.status_code === 'WAITING_LOGISTIK' || item.status_code === 'REVISION_LOGISTIK'
   const waitingPembina = item.status_code === 'WAITING_PEMBINA' || item.status_code === 'SUBMITTED'
@@ -152,9 +175,15 @@ export function RequestDetail({ ctx }) {
   }
 
   return (
-    <div className="logistik-page">
-      <BackLink to={location.state?.from || '/logistik/pengajuan'} />
-      <PageTitle eyebrow={`DETAIL PENGAJUAN · ${item.nomor_pengajuan || item.id}`} title={item.event?.name || 'Pengajuan'} description="Pemeriksaan Logistik dilakukan setelah keputusan Pembina." />
+    <div className="logistik-return-sheet-overlay">
+      <button aria-label="Tutup detail pengajuan" className="logistik-return-sheet-backdrop" onClick={closeDetail} onWheel={(event) => event.preventDefault()} type="button" />
+      <section aria-label="Detail pengajuan" aria-modal="true" className="logistik-return-sheet" role="dialog">
+        <header className="logistik-return-sheet__header">
+          <h1>Detail Pengajuan</h1>
+          <button aria-label="Tutup" className="logistik-return-sheet__close" onClick={closeDetail} type="button"><X size={23} /></button>
+        </header>
+        <div className="logistik-return-sheet__content">
+      <div className="logistik-page logistik-request-detail-page">
       <div className="logistik-detail-stack">
         <Card>
           <div className="logistik-card-heading"><h2>Status proses</h2><StatusBadge status={item.status} /></div>
@@ -240,8 +269,8 @@ export function RequestDetail({ ctx }) {
       )}
 
       {item.sbpPublished && (
-        <Button onClick={() => navigate(`/logistik/dokumen/${item.id}`, { state: { from: location.state?.from || '/logistik/pengajuan' } })} variant="secondary">
-          <FileText size={16} />Lihat SBP
+        <Button className="logistik-request-sbp-print" onClick={() => window.print()} variant="secondary">
+          <FileText size={16} />Cetak / Simpan SBP
         </Button>
       )}
 
@@ -268,6 +297,10 @@ export function RequestDetail({ ctx }) {
           <Button disabled={submitting} onClick={publishDocument}>{submitting ? 'Menerbitkan…' : 'Terbitkan SBP'}</Button>
         </div>
       </Modal>
+      </div>
+        </div>
+      </section>
+      {item.sbpPublished && <div className="logistik-sbpg-print-source sbpg-print-page"><SbpDocument record={item} /></div>}
     </div>
   )
 }

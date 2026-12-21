@@ -11,6 +11,7 @@ export default function LogisticsNotificationPage() {
       notificationLoading={notificationLoading}
       markNotificationRead={markNotificationRead}
       backTo={location.state?.from || '/logistik'}
+      showHeading={false}
     />
   )
 }
