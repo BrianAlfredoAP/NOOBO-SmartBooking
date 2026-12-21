@@ -2,21 +2,25 @@ import { describe, expect, it } from 'vitest';
 import {
   capacityScore,
   conditionScore,
+  contextMatchScore,
+  facilityMatchScore,
+  matchesFacility,
   scorePackage,
   stockScore,
 } from './recommendation-scoring.js';
 
 describe('Recommendation scoring', () => {
-  it('scores capacity by how close it is to the participant count', () => {
+  it('scores capacity by how close it is to the participant count and rejects insufficient rooms', () => {
     expect(capacityScore(100, 100)).toBe(100);
     expect(capacityScore(100, 200)).toBe(50);
-    expect(capacityScore(100, 50)).toBe(100);
+    expect(capacityScore(100, 50)).toBe(0);
     expect(capacityScore(100, 0)).toBe(0);
   });
 
-  it('scores stock by how tightly it fits the requested quantity', () => {
+  it('scores stock by how tightly it fits the requested quantity and rejects insufficient stock', () => {
     expect(stockScore({ jumlah: 2, tersedia: 2 })).toBe(100);
     expect(stockScore({ jumlah: 2, tersedia: 4 })).toBe(50);
+    expect(stockScore({ jumlah: 5, tersedia: 2 })).toBe(0);
     expect(stockScore({ jumlah: 2, tersedia: 0 })).toBe(0);
     expect(stockScore({ jumlah: 0, tersedia: 0 })).toBe(100);
   });
@@ -29,17 +33,52 @@ describe('Recommendation scoring', () => {
     expect(conditionScore('Tidak Diketahui')).toBe(60);
   });
 
-  it('combines capacity, stock, condition and completeness with fixed weights', () => {
+  it('scores room context match from event title and purpose', () => {
+    const lab = { jenis: 'Laboratorium', nama_ruangan: 'Lab Komputer Terpadu' };
+    const rapat = { jenis: 'Ruang Rapat', nama_ruangan: 'Ruang Rapat UKM' };
+
+    expect(
+      contextMatchScore('Pelatihan Coding Python untuk mahasiswa', lab),
+    ).toEqual({ score: 100, matched: true });
+    expect(
+      contextMatchScore('Pelatihan Coding Python untuk mahasiswa', rapat),
+    ).toEqual({ score: 30, matched: false });
+    expect(contextMatchScore('Kegiatan Himpunan', rapat)).toEqual({
+      score: 70,
+      matched: false,
+    });
+  });
+
+  it('matches built-in room facilities without false substring positives', () => {
+    expect(matchesFacility(['Proyektor LCD', 'AC'], 'Proyektor Epson')).toBe(
+      true,
+    );
+    expect(matchesFacility(['AC'], 'Butuh AC sentral')).toBe(true);
+    expect(matchesFacility(['AC'], 'Acara tahunan')).toBe(false);
+
+    expect(
+      facilityMatchScore(
+        ['Proyektor LCD', 'Papan Tulis'],
+        ['Proyektor'],
+        'Kebutuhan lain: papan tulis portabel',
+      ),
+    ).toEqual({
+      score: 100,
+      matchedFacilities: ['Proyektor LCD', 'Papan Tulis'],
+    });
+  });
+
+  it('combines capacity, stock, context, condition and facility with fixed weights', () => {
     expect(
       scorePackage({
         jumlah_peserta: 100,
         kapasitas: 100,
         kondisi: ['Sangat Baik', 'Baik'],
         stock: [{ jumlah: 2, tersedia: 2 }],
-        kebutuhanTerpenuhi: 1,
-        totalKebutuhan: 1,
+        contextScore: 100,
+        facilityScore: 100,
       }),
-    ).toBe(98.5);
+    ).toBe(99.25);
 
     expect(
       scorePackage({
@@ -47,21 +86,21 @@ describe('Recommendation scoring', () => {
         kapasitas: 200,
         kondisi: ['Baik', 'Baik'],
         stock: [{ jumlah: 2, tersedia: 4 }],
-        kebutuhanTerpenuhi: 1,
-        totalKebutuhan: 2,
+        contextScore: 30,
+        facilityScore: 50,
       }),
-    ).toBe(57);
+    ).toBe(49.5);
   });
 
-  it('gives full marks when there is nothing extra to satisfy', () => {
+  it('gives full marks when all dimensions score 100', () => {
     expect(
       scorePackage({
         jumlah_peserta: 50,
         kapasitas: 50,
         kondisi: [],
         stock: [],
-        kebutuhanTerpenuhi: 0,
-        totalKebutuhan: 0,
+        contextScore: 100,
+        facilityScore: 100,
       }),
     ).toBe(100);
   });
