@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { ArrowLeft, Bell, Inbox } from 'lucide-react'
+import { Bell, Inbox } from 'lucide-react'
 import { Link } from 'react-router'
+import LineChevron from '../ui/LineChevron.jsx'
 
 export default function NotificationInbox({
   notifications, notificationError, notificationLoading, markNotificationRead,
-  backTo, onOpen, children,
+  backTo, onOpen, children, showHeading = true,
 }) {
   const [actionError, setActionError] = useState('')
 
@@ -20,10 +21,12 @@ export default function NotificationInbox({
 
   return (
     <div className="logistik-page logistics-notifications">
-      <header className="workflow-heading">
-        <Link aria-label="Kembali" className="notification-back" title="Kembali" to={backTo}><ArrowLeft aria-hidden="true" size={18} /></Link>
-        <h1>Notifikasi</h1>
-      </header>
+      {showHeading && (
+        <header className="workflow-heading">
+          <Link aria-label="Kembali" className="notification-back" title="Kembali" to={backTo}><LineChevron direction="left" size={19} /></Link>
+          <h1>Notifikasi</h1>
+        </header>
+      )}
 
       {children}
       {(notificationError || actionError) && <p className="notification-error" role="alert">{actionError || notificationError}</p>}

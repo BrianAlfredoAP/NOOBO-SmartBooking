@@ -1,4 +1,9 @@
-import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import {
   AllocationsRepository,
   type RoomAllocationSlot,
@@ -9,12 +14,14 @@ import type { FskRecord } from '../fsk/fsk.repository.js';
 import { FskService } from '../fsk/fsk.service.js';
 import { Logistik } from '../entities/logistics/logistik.entity.js';
 import { Ruangan } from '../entities/logistics/ruangan.entity.js';
+import { RecommendationLlmService } from './recommendation-llm.service.js';
 import {
   conditionScore,
   contextMatchScore,
   facilityMatchScore,
   matchesFacility,
   scorePackage,
+  type PackageScoreInput,
 } from './recommendation-scoring.js';
 import type { PackageDraft } from './recommendations.repository.js';
 import { RecommendationsRepository } from './recommendations.repository.js';
@@ -28,39 +35,95 @@ interface LogisticFit {
 interface RankedDraft {
   draft: PackageDraft;
   room: Ruangan;
+  fits: LogisticFit[];
+  scoreBase: Omit<PackageScoreInput, 'contextScore'>;
   alternativeDraft?: PackageDraft;
+  alternativeScoreBase?: Omit<PackageScoreInput, 'contextScore'>;
 }
 
 const MAX_PACKAGES = 3;
+const LLM_CANDIDATE_LIMIT = 6;
 const CAMPUS_OPEN_HOUR = 7;
 const CAMPUS_CLOSE_HOUR = 21;
+const USER_RATE_LIMIT_MAX = 5;
+const USER_RATE_LIMIT_WINDOW_MS = 60_000;
+const USER_RATE_LIMIT_TRACKED_CAP = 1_000;
 
 @Injectable()
 export class RecommendationsService {
+  private readonly activeUsers = new Set<number>();
+  private readonly userRequestLog = new Map<number, number[]>();
+
   constructor(
     private readonly fskService: FskService,
     private readonly availability: AllocationsRepository,
     private readonly repository: RecommendationsRepository,
+    @Optional() private readonly llm?: RecommendationLlmService,
   ) {}
 
   async generate(fskId: number, user: AuthenticatedUser) {
-    const record = await this.fskService.findOwned(fskId, user);
-    const { drafts, errors } = await this.buildDrafts(record);
-
-    if (drafts.length === 0) {
+    if (this.activeUsers.has(user.id)) {
       throw new BusinessException(
-        'NO_PACKAGE_AVAILABLE',
-        'Tidak ada paket yang memenuhi kebutuhan pada periode ini',
-        HttpStatus.NOT_FOUND,
-        errors.length > 0 ? errors : undefined,
+        'RECOMMENDATION_IN_PROGRESS',
+        'Permintaan rekomendasi sedang diproses, mohon tunggu hingga selesai.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    this.enforceUserRateLimit(user.id);
+
+    this.activeUsers.add(user.id);
+    try {
+      const record = await this.fskService.findOwned(fskId, user);
+      const { drafts, errors } = await this.buildDrafts(record);
+
+      if (drafts.length === 0) {
+        throw new BusinessException(
+          'NO_PACKAGE_AVAILABLE',
+          'Tidak ada paket yang memenuhi kebutuhan pada periode ini',
+          HttpStatus.NOT_FOUND,
+          errors.length > 0 ? errors : undefined,
+        );
+      }
+
+      await this.repository.replacePackages(fskId, drafts);
+      return {
+        message: 'Rekomendasi paket',
+        data: await this.repository.findByFsk(fskId),
+      };
+    } finally {
+      this.activeUsers.delete(user.id);
+    }
+  }
+
+  private enforceUserRateLimit(userId: number): void {
+    const now = Date.now();
+    const windowStart = now - USER_RATE_LIMIT_WINDOW_MS;
+    const recent = (this.userRequestLog.get(userId) ?? []).filter(
+      (timestamp) => timestamp > windowStart,
+    );
+
+    if (recent.length >= USER_RATE_LIMIT_MAX) {
+      this.userRequestLog.set(userId, recent);
+      const retryAfterSec = Math.max(
+        1,
+        Math.ceil((recent[0] + USER_RATE_LIMIT_WINDOW_MS - now) / 1000),
+      );
+      throw new BusinessException(
+        'RECOMMENDATION_RATE_LIMITED',
+        `Terlalu banyak permintaan rekomendasi. Coba lagi dalam ${retryAfterSec} detik.`,
+        HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 
-    await this.repository.replacePackages(fskId, drafts);
-    return {
-      message: 'Rekomendasi paket',
-      data: await this.repository.findByFsk(fskId),
-    };
+    recent.push(now);
+    if (
+      this.userRequestLog.size >= USER_RATE_LIMIT_TRACKED_CAP &&
+      !this.userRequestLog.has(userId)
+    ) {
+      const oldestKey = this.userRequestLog.keys().next().value;
+      if (oldestKey !== undefined) this.userRequestLog.delete(oldestKey);
+    }
+    this.userRequestLog.set(userId, recent);
   }
 
   async list(fskId: number, user: AuthenticatedUser) {
@@ -273,22 +336,28 @@ export class RecommendationsService {
 
       const ctx = contextMatchScore(contextText, room);
       const fac = facilityMatchScore(room.fasilitas, requestedTerms, contextText);
-      const makeDraft = (name: string, bundle: LogisticFit[]): PackageDraft => ({
+      const makeScoreBase = (
+        bundle: LogisticFit[],
+      ): Omit<PackageScoreInput, 'contextScore'> => ({
+        jumlah_peserta: fsk.jumlah_peserta,
+        kapasitas: room.kapasitas,
+        kondisi: [
+          room.kondisi_fasilitas,
+          ...bundle.map((fit) => fit.item.kondisi_fasilitas),
+        ],
+        stock: bundle.map((fit) => ({
+          jumlah: fit.jumlah,
+          tersedia: fit.tersedia,
+        })),
+        facilityScore: fac.score,
+      });
+      const makeDraft = (
+        name: string,
+        bundle: LogisticFit[],
+        scoreBase: Omit<PackageScoreInput, 'contextScore'>,
+      ): PackageDraft => ({
         nama_paket: name,
-        skor: scorePackage({
-          jumlah_peserta: fsk.jumlah_peserta,
-          kapasitas: room.kapasitas,
-          kondisi: [
-            room.kondisi_fasilitas,
-            ...bundle.map((fit) => fit.item.kondisi_fasilitas),
-          ],
-          stock: bundle.map((fit) => ({
-            jumlah: fit.jumlah,
-            tersedia: fit.tersedia,
-          })),
-          contextScore: ctx.score,
-          facilityScore: fac.score,
-        }),
+        skor: scorePackage({ ...scoreBase, contextScore: ctx.score }),
         alasan: buildReason({
           room,
           jumlahPeserta: fsk.jumlah_peserta,
@@ -313,12 +382,22 @@ export class RecommendationsService {
         })),
       });
 
+      const primaryScoreBase = makeScoreBase(fits);
+      const altScoreBase = hasAlternative ? makeScoreBase(altFits) : undefined;
       ranked.push({
         room,
-        draft: makeDraft(`Paket ${room.nama_ruangan}`, fits),
-        alternativeDraft: hasAlternative
-          ? makeDraft(`Paket ${room.nama_ruangan} (Alternatif Logistik)`, altFits)
-          : undefined,
+        fits,
+        scoreBase: primaryScoreBase,
+        draft: makeDraft(`Paket ${room.nama_ruangan}`, fits, primaryScoreBase),
+        alternativeDraft:
+          hasAlternative && altScoreBase
+            ? makeDraft(
+                `Paket ${room.nama_ruangan} (Alternatif Logistik)`,
+                altFits,
+                altScoreBase,
+              )
+            : undefined,
+        alternativeScoreBase: altScoreBase,
       });
     }
 
@@ -329,6 +408,65 @@ export class RecommendationsService {
           : `Stok ${name} tidak mencukupi: dibutuhkan ${info.needed}, tersedia maksimal ${info.maxAvailable}`,
       );
       return { drafts: [], errors };
+    }
+
+    if (this.llm) {
+      const topForLlm = [...ranked]
+        .sort((a, b) => b.draft.skor - a.draft.skor)
+        .slice(0, LLM_CANDIDATE_LIMIT);
+      const evaluations = await this.llm.evaluateCandidates({
+        fsk: {
+          nama_kegiatan: fsk.nama_kegiatan,
+          tujuan_kegiatan: fsk.tujuan_kegiatan,
+          jumlah_peserta: fsk.jumlah_peserta,
+          waktu_mulai: fsk.waktu_mulai,
+          waktu_selesai: fsk.waktu_selesai,
+          kebutuhan_logistik: logisticNeeds.map((need) => ({
+            jenis_kebutuhan: need.jenis_kebutuhan,
+            jumlah: need.jumlah,
+          })),
+        },
+        candidates: topForLlm.map((entry, index) => ({
+          candidate_index: index,
+          nama_paket: entry.draft.nama_paket,
+          skor_sistem: entry.draft.skor,
+          ruangan: {
+            nama_ruangan: entry.room.nama_ruangan,
+            jenis: entry.room.jenis,
+            lokasi: entry.room.lokasi,
+            kapasitas: entry.room.kapasitas,
+            kondisi_fasilitas: entry.room.kondisi_fasilitas,
+            fasilitas: entry.room.fasilitas,
+            deskripsi: entry.room.deskripsi,
+          },
+          logistik: entry.fits.map((fit) => ({
+            nama_logistik: fit.item.nama_logistik,
+            jumlah: fit.jumlah,
+            stok_tersedia: fit.tersedia,
+          })),
+          alasan_sistem: entry.draft.alasan,
+        })),
+      });
+
+      if (evaluations) {
+        topForLlm.forEach((entry, index) => {
+          const evalResult = evaluations.get(index);
+          if (!evalResult) return;
+          entry.draft.skor = scorePackage({
+            ...entry.scoreBase,
+            contextScore: evalResult.contextScore,
+          });
+          if (evalResult.alasan) {
+            entry.draft.alasan = evalResult.alasan;
+          }
+          if (entry.alternativeDraft && entry.alternativeScoreBase) {
+            entry.alternativeDraft.skor = scorePackage({
+              ...entry.alternativeScoreBase,
+              contextScore: evalResult.contextScore,
+            });
+          }
+        });
+      }
     }
 
     return { drafts: selectDiverseDrafts(ranked), errors: [] };

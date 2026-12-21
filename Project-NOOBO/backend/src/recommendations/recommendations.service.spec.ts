@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import {
   BusinessException,
@@ -8,6 +8,7 @@ import { DetailKebutuhanFsk } from '../entities/fsk/detail-kebutuhan-fsk.entity.
 import { SpesifikasiKebutuhan } from '../entities/fsk/spesifikasi-kebutuhan.entity.js';
 import { Logistik } from '../entities/logistics/logistik.entity.js';
 import { Ruangan } from '../entities/logistics/ruangan.entity.js';
+import type { RecommendationLlmService } from './recommendation-llm.service.js';
 import { RecommendationsService } from './recommendations.service.js';
 
 const user = { id: 1, email: 'mahasiswa@campus.ac.id', role: 'PEMINJAM' };
@@ -103,7 +104,7 @@ async function expectBusinessCode(
   }
 }
 
-function setup() {
+function setup(llm?: Pick<RecommendationLlmService, 'evaluateCandidates'>) {
   const fskService = { findOwned: vi.fn().mockResolvedValue(fskRecord) };
   const availability = {
     checkRoomConflict: vi.fn().mockResolvedValue(false),
@@ -124,6 +125,7 @@ function setup() {
     fskService as never,
     availability as never,
     repo as never,
+    llm as never,
   );
   return { fskService, availability, repo, service };
 }
@@ -269,6 +271,71 @@ describe('RecommendationsService', () => {
     expect(drafts[1].logistik).toEqual([{ id_logistik: 1, jumlah: 2 }]);
   });
 
+  it('applies LLM semantic context scores and explanations when available', async () => {
+    const llm = {
+      evaluateCandidates: vi.fn().mockResolvedValue(
+        new Map([
+          [
+            0,
+            {
+              contextScore: 10,
+              alasan: 'Lab komputer kurang sesuai untuk latihan tari karena penuh meja.',
+            },
+          ],
+          [
+            1,
+            {
+              contextScore: 95,
+              alasan: 'Auditorium memiliki area luas untuk 25 peserta latihan tari.',
+            },
+          ],
+        ]),
+      ),
+    };
+    const { fskService, repo, service } = setup(llm);
+    fskService.findOwned.mockResolvedValue({
+      fsk: SpesifikasiKebutuhan.fromRow({
+        id_fsk: 1,
+        id_user: 1,
+        nama_kegiatan: 'Latihan Tari Tradisional',
+        tanggal_mulai: '2099-01-10',
+        tanggal_selesai: '2099-01-10',
+        waktu_mulai: '15:00',
+        waktu_selesai: '18:00',
+        jumlah_peserta: 25,
+        tujuan_kegiatan: 'Latihan gerak\nCatatan: butuh ruang luas tanpa meja tetap',
+        status: 'DRAFT',
+        created_at: '2099-01-01',
+      }),
+      details: [],
+    });
+    repo.findCandidateRooms.mockResolvedValue([
+      room(1, 50, { nama_ruangan: 'Lab Komputer', jenis: 'Laboratorium' }),
+      room(2, 350, { nama_ruangan: 'Auditorium Utama', jenis: 'Auditorium' }),
+    ]);
+
+    await service.generate(1, user);
+
+    expect(llm.evaluateCandidates).toHaveBeenCalledOnce();
+    const drafts = repo.replacePackages.mock.calls[0][1];
+    expect(drafts[0].id_ruangan).toBe(2);
+    expect(drafts[0].alasan).toBe(
+      'Auditorium memiliki area luas untuk 25 peserta latihan tari.',
+    );
+  });
+
+  it('falls back to local scoring and template reason when LLM returns null', async () => {
+    const llm = { evaluateCandidates: vi.fn().mockResolvedValue(null) };
+    const { repo, service } = setup(llm);
+
+    await service.generate(1, user);
+
+    expect(llm.evaluateCandidates).toHaveBeenCalledOnce();
+    const drafts = repo.replacePackages.mock.calls[0][1];
+    expect(drafts).toHaveLength(3);
+    expect(drafts[0].alasan).toContain('Kapasitas 100 untuk 100 peserta');
+  });
+
   it('returns NO_PACKAGE_AVAILABLE with specific shortage details when stock is insufficient', async () => {
     const { availability, repo, service } = setup();
     availability.availableStock.mockResolvedValue(1);
@@ -369,4 +436,53 @@ describe('RecommendationsService', () => {
       NotFoundException,
     );
   });
+
+  it('rejects overlapping generate calls from the same user', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const evaluateCandidates = vi.fn().mockImplementation(async () => {
+      await gate;
+      return null;
+    });
+    const { service } = setup({ evaluateCandidates });
+
+    const first = service.generate(1, user);
+    await expectBusinessCode(
+      service.generate(1, user),
+      'RECOMMENDATION_IN_PROGRESS',
+    );
+
+    release();
+    await first;
+    await expect(service.generate(1, user)).resolves.toBeDefined();
+  });
+
+  it('rate-limits excessive generate calls per user within 60 seconds', async () => {
+    vi.useFakeTimers();
+    const { service } = setup();
+
+    for (let i = 0; i < 5; i++) {
+      await service.generate(1, user);
+    }
+
+    await expectBusinessCode(
+      service.generate(1, user),
+      'RECOMMENDATION_RATE_LIMITED',
+    );
+
+    // Another user has an independent quota
+    await expect(
+      service.generate(1, { ...user, id: 2 }),
+    ).resolves.toBeDefined();
+
+    // Window resets after 60s
+    vi.advanceTimersByTime(60_001);
+    await expect(service.generate(1, user)).resolves.toBeDefined();
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });

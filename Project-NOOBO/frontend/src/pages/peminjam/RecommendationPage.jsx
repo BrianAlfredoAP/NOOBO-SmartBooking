@@ -68,7 +68,7 @@ function RecommendationPage() {
         <p className="page-description">Bandingkan paket rekomendasi berdasarkan kapasitas, ketersediaan jadwal, dan stok logistik.</p>
       </header>
 
-      <div className="simulation-notice"><Sparkles size={17} aria-hidden="true" /><p>Paket disusun dari data ruangan dan stok aktual. Persetujuan akhir tetap memerlukan keputusan Pembina dan Logistik Kampus.</p></div>
+      <div className="simulation-notice"><Sparkles size={17} aria-hidden="true" /><p>Paket disusun oleh <strong>Noobo Ai Assistant</strong> berdasarkan kebutuhan kegiatan, ketersediaan jadwal, dan stok aktual. Persetujuan akhir tetap memerlukan keputusan Pembina dan Logistik Kampus.</p></div>
 
       <Card className="recommendation-summary">
         <h2>Ringkasan kebutuhan</h2>

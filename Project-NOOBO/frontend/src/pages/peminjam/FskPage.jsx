@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { ArrowLeft, ArrowRight, ClipboardList } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, ClipboardList, Loader2, Sparkles } from 'lucide-react'
 import { Link, useLocation, useNavigate, useOutletContext } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
@@ -29,6 +29,7 @@ function FskPage() {
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const submittingRef = useRef(false)
 
   const updateField = (name, value) => {
     if (location.state?.from === '/peminjam/ajukan/rekomendasi') clearRecommendations()
@@ -62,6 +63,7 @@ function FskPage() {
 
   const continueStep = async (event) => {
     event.preventDefault()
+    if (submittingRef.current) return
     setSubmitError('')
     const nextErrors = validateFskStep(fskStep, fsk, equipmentCatalog, [...selectedEquipmentIds])
     setErrors(nextErrors)
@@ -70,12 +72,14 @@ function FskPage() {
       setFskStep(fskStep + 1)
       return
     }
+    submittingRef.current = true
     setSubmitting(true)
     try {
       await generateRecommendations()
     } catch (error) {
       setSubmitError(error.message)
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
   }
@@ -199,11 +203,24 @@ function FskPage() {
         <div className="workflow-actions">
           <Button disabled={submitting} onClick={goBack} type="button" variant="secondary">Kembali</Button>
           <Button disabled={submitting} type="submit">
-            {fskStep === stages.length - 1 ? (submitting ? 'Menyusun rekomendasi…' : 'Lihat Rekomendasi') : 'Lanjut'}
+            {fskStep === stages.length - 1 ? (submitting ? 'Memproses dengan Noobo Ai Assistant…' : 'Lihat Rekomendasi') : 'Lanjut'}
             {!submitting && <ArrowRight size={16} aria-hidden="true" />}
           </Button>
         </div>
       </form>
+
+      {submitting && (
+        <div className="modal-backdrop ai-loading-backdrop" role="status" aria-live="polite" aria-busy="true">
+          <div className="ui-modal ai-loading-card">
+            <span className="ai-loading-badge" aria-hidden="true">
+              <Sparkles size={20} />
+              <Loader2 className="ai-loading-spinner" size={16} />
+            </span>
+            <h2>Noobo Ai Assistant</h2>
+            <p>Sedang menganalisis kebutuhan kegiatan, ketersediaan jadwal, dan stok untuk menyusun rekomendasi paket terbaik…</p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

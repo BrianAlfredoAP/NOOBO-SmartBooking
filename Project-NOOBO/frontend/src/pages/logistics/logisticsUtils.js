@@ -3,6 +3,7 @@ export const inventoryStages = ['Informasi', 'Stok & kondisi', 'Konfirmasi']
 export const logisticTabs = [
   { id: 'semua', label: 'Semua' },
   { id: 'pending', label: 'Menunggu Logistik' },
+  { id: 'active', label: 'Peminjaman Aktif' },
   { id: 'approved', label: 'Disetujui' },
   { id: 'rejected', label: 'Ditolak' },
   { id: 'done', label: 'Selesai' },
