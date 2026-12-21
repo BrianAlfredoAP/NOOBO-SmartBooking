@@ -2538,19 +2538,21 @@ html:has(.app-shell--logistik .logistik-home),body:has(.app-shell--logistik .log
 .logistik-home-schedule-heading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:-12px; }
 .logistik-home-schedule-heading h1 { margin:0; color:#fff; font-size:16px; font-weight:700; letter-spacing:-.02em; }
 .logistik-home-schedule-heading > span { color:rgb(255 255 255 / 88%); font-size:11px; text-align:right; }
-.logistik-home-schedule { display:flex; gap:12px; overflow-x:auto; margin-right:-18px; padding:0 18px 4px 0; scroll-snap-type:x mandatory; scrollbar-width:none; }
+.logistik-home-schedule { display:flex; gap:12px; overflow-x:auto; margin-inline:0; padding:0 0 4px; scroll-snap-type:x mandatory; scrollbar-width:none; }
 .logistik-home-schedule::-webkit-scrollbar { display:none; }
 .logistik-home-schedule-pagination { display:flex; min-height:18px; align-items:center; justify-content:center; gap:5px; margin-top:-15px; }
 .logistik-home-schedule-pagination button { display:grid; width:20px; height:18px; flex:0 0 auto; place-items:center; padding:0; border:0; background:transparent; cursor:pointer; }
 .logistik-home-schedule-pagination button span { display:block; width:6px; height:6px; border-radius:999px; background:rgb(255 255 255 / 55%); transition:width .2s ease,background-color .2s ease; }
 .logistik-home-schedule-pagination button.is-active span { width:18px; background:#fff; }
-.logistik-schedule-card { position:relative; display:grid; flex:0 0 min(88%, 350px); gap:10px; overflow:hidden; padding:20px; border:1px solid rgb(255 255 255 / 72%); border-radius:18px; background:#fff; color:#26364d; text-decoration:none; scroll-snap-align:start; transition:transform .18s ease, box-shadow .18s ease; }
+.logistik-schedule-card { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(88px,30%); align-items:center; box-sizing:border-box; flex:0 0 100%; gap:12px; overflow:hidden; padding:20px; border:1px solid rgb(255 255 255 / 72%); border-radius:18px; background:#fff; color:#26364d; text-decoration:none; scroll-snap-align:start; transition:transform .18s ease, box-shadow .18s ease; }
+.logistik-schedule-card:not(:has(.logistik-schedule-card__photo)) { grid-template-columns:minmax(0,1fr); }
 .logistik-schedule-card:active { transform:scale(.985); }
-.logistik-schedule-card > strong { position:relative; max-width:85%; color:#202d41; font-size:17px; line-height:1.3; }
-.logistik-schedule-card > span:not(.logistik-schedule-card__watermark) { position:relative; display:flex; align-items:center; gap:8px; color:#526278; font-size:12px; }
-.logistik-schedule-card > span > svg { flex:0 0 auto; color:#536a85; }
-.logistik-schedule-card .logistik-schedule-status { width:fit-content; margin-top:2px; padding:5px 10px; border:1px solid #a8cafa; border-radius:999px; background:#f1f7ff; color:#1b5ea9; }
-.logistik-schedule-card__watermark { position:absolute; right:0; bottom:12px; color:#edf3fa; transform:rotate(-8deg); }
+.logistik-schedule-card__content { display:grid; min-width:0; gap:10px; }
+.logistik-schedule-card__content > strong { overflow-wrap:anywhere; color:#202d41; font-size:17px; line-height:1.3; }
+.logistik-schedule-card__content > span:not(.ui-badge) { display:flex; min-width:0; align-items:center; gap:8px; color:#526278; font-size:12px; }
+.logistik-schedule-card__content > span:not(.ui-badge) > svg { flex:0 0 auto; color:#536a85; }
+.logistik-schedule-card__content > .ui-badge { justify-self:start; }
+.logistik-schedule-card__photo { display:block; width:100%; aspect-ratio:1; border-radius:12px; background:#e8eef5; object-fit:cover; }
 .logistik-schedule-empty { display:grid; min-height:120px; justify-items:center; align-content:center; gap:4px; padding:10px 14px; border:1px solid rgb(255 255 255 / 70%); border-radius:18px; background:rgb(255 255 255 / 97%); color:#23568e; text-align:center; }
 .logistik-schedule-empty > .logistik-sleepy-calendar { display:block; width:86px; height:60px; color:#2864a3; }
 .logistik-schedule-empty > span { display:grid; gap:4px; }
@@ -2661,7 +2663,6 @@ html:has(.app-shell--logistik .logistik-home),body:has(.app-shell--logistik .log
 }
 @media (min-width:600px) {
   .logistik-home-hero { padding-inline:24px; }
-  .logistik-home-schedule { margin-right:-24px; padding-right:24px; }
   .logistik-activity-summary { margin-inline:24px; }
   .logistik-home .logistik-home-list { margin-right:-24px; padding-right:24px; }
   .logistik-home-sheet > .logistik-error,.logistik-home-sheet > .logistik-section { margin-inline:24px; }
