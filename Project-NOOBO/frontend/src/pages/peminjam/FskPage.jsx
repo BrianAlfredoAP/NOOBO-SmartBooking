@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ClipboardList, Loader2, Sparkles } from 'lucide-react'
 import { Link, useLocation, useNavigate, useOutletContext } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
@@ -29,6 +29,7 @@ function FskPage() {
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const submittingRef = useRef(false)
 
   const updateField = (name, value) => {
     if (location.state?.from === '/peminjam/ajukan/rekomendasi') clearRecommendations()
@@ -62,6 +63,7 @@ function FskPage() {
 
   const continueStep = async (event) => {
     event.preventDefault()
+    if (submittingRef.current) return
     setSubmitError('')
     const nextErrors = validateFskStep(fskStep, fsk, equipmentCatalog, [...selectedEquipmentIds])
     setErrors(nextErrors)
@@ -70,12 +72,14 @@ function FskPage() {
       setFskStep(fskStep + 1)
       return
     }
+    submittingRef.current = true
     setSubmitting(true)
     try {
       await generateRecommendations()
     } catch (error) {
       setSubmitError(error.message)
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
   }

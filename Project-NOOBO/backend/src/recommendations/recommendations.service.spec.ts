@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import {
   BusinessException,
@@ -436,4 +436,53 @@ describe('RecommendationsService', () => {
       NotFoundException,
     );
   });
+
+  it('rejects overlapping generate calls from the same user', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const evaluateCandidates = vi.fn().mockImplementation(async () => {
+      await gate;
+      return null;
+    });
+    const { service } = setup({ evaluateCandidates });
+
+    const first = service.generate(1, user);
+    await expectBusinessCode(
+      service.generate(1, user),
+      'RECOMMENDATION_IN_PROGRESS',
+    );
+
+    release();
+    await first;
+    await expect(service.generate(1, user)).resolves.toBeDefined();
+  });
+
+  it('rate-limits excessive generate calls per user within 60 seconds', async () => {
+    vi.useFakeTimers();
+    const { service } = setup();
+
+    for (let i = 0; i < 5; i++) {
+      await service.generate(1, user);
+    }
+
+    await expectBusinessCode(
+      service.generate(1, user),
+      'RECOMMENDATION_RATE_LIMITED',
+    );
+
+    // Another user has an independent quota
+    await expect(
+      service.generate(1, { ...user, id: 2 }),
+    ).resolves.toBeDefined();
+
+    // Window resets after 60s
+    vi.advanceTimersByTime(60_001);
+    await expect(service.generate(1, user)).resolves.toBeDefined();
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });

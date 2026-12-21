@@ -45,9 +45,15 @@ const MAX_PACKAGES = 3;
 const LLM_CANDIDATE_LIMIT = 6;
 const CAMPUS_OPEN_HOUR = 7;
 const CAMPUS_CLOSE_HOUR = 21;
+const USER_RATE_LIMIT_MAX = 5;
+const USER_RATE_LIMIT_WINDOW_MS = 60_000;
+const USER_RATE_LIMIT_TRACKED_CAP = 1_000;
 
 @Injectable()
 export class RecommendationsService {
+  private readonly activeUsers = new Set<number>();
+  private readonly userRequestLog = new Map<number, number[]>();
+
   constructor(
     private readonly fskService: FskService,
     private readonly availability: AllocationsRepository,
@@ -56,23 +62,68 @@ export class RecommendationsService {
   ) {}
 
   async generate(fskId: number, user: AuthenticatedUser) {
-    const record = await this.fskService.findOwned(fskId, user);
-    const { drafts, errors } = await this.buildDrafts(record);
-
-    if (drafts.length === 0) {
+    if (this.activeUsers.has(user.id)) {
       throw new BusinessException(
-        'NO_PACKAGE_AVAILABLE',
-        'Tidak ada paket yang memenuhi kebutuhan pada periode ini',
-        HttpStatus.NOT_FOUND,
-        errors.length > 0 ? errors : undefined,
+        'RECOMMENDATION_IN_PROGRESS',
+        'Permintaan rekomendasi sedang diproses, mohon tunggu hingga selesai.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    this.enforceUserRateLimit(user.id);
+
+    this.activeUsers.add(user.id);
+    try {
+      const record = await this.fskService.findOwned(fskId, user);
+      const { drafts, errors } = await this.buildDrafts(record);
+
+      if (drafts.length === 0) {
+        throw new BusinessException(
+          'NO_PACKAGE_AVAILABLE',
+          'Tidak ada paket yang memenuhi kebutuhan pada periode ini',
+          HttpStatus.NOT_FOUND,
+          errors.length > 0 ? errors : undefined,
+        );
+      }
+
+      await this.repository.replacePackages(fskId, drafts);
+      return {
+        message: 'Rekomendasi paket',
+        data: await this.repository.findByFsk(fskId),
+      };
+    } finally {
+      this.activeUsers.delete(user.id);
+    }
+  }
+
+  private enforceUserRateLimit(userId: number): void {
+    const now = Date.now();
+    const windowStart = now - USER_RATE_LIMIT_WINDOW_MS;
+    const recent = (this.userRequestLog.get(userId) ?? []).filter(
+      (timestamp) => timestamp > windowStart,
+    );
+
+    if (recent.length >= USER_RATE_LIMIT_MAX) {
+      this.userRequestLog.set(userId, recent);
+      const retryAfterSec = Math.max(
+        1,
+        Math.ceil((recent[0] + USER_RATE_LIMIT_WINDOW_MS - now) / 1000),
+      );
+      throw new BusinessException(
+        'RECOMMENDATION_RATE_LIMITED',
+        `Terlalu banyak permintaan rekomendasi. Coba lagi dalam ${retryAfterSec} detik.`,
+        HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 
-    await this.repository.replacePackages(fskId, drafts);
-    return {
-      message: 'Rekomendasi paket',
-      data: await this.repository.findByFsk(fskId),
-    };
+    recent.push(now);
+    if (
+      this.userRequestLog.size >= USER_RATE_LIMIT_TRACKED_CAP &&
+      !this.userRequestLog.has(userId)
+    ) {
+      const oldestKey = this.userRequestLog.keys().next().value;
+      if (oldestKey !== undefined) this.userRequestLog.delete(oldestKey);
+    }
+    this.userRequestLog.set(userId, recent);
   }
 
   async list(fskId: number, user: AuthenticatedUser) {

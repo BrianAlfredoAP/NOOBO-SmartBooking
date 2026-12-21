@@ -48,6 +48,12 @@ interface CacheEntry {
 const CACHE_TTL_MS = 5 * 60_000;
 const CACHE_MAX_ENTRIES = 50;
 const MAX_REASON_LENGTH = 500;
+const GLOBAL_RATE_LIMIT_MAX = 20;
+const GLOBAL_RATE_LIMIT_WINDOW_MS = 60_000;
+const FAILURE_THRESHOLD = 3;
+const COOLDOWN_MS = 60_000;
+const MIN_RETRY_AFTER_MS = 10_000;
+const MAX_RETRY_AFTER_MS = 5 * 60_000;
 
 const SYSTEM_PROMPT = [
   'Kamu adalah asisten rekomendasi peminjaman ruangan dan logistik kampus.',
@@ -63,6 +69,13 @@ const SYSTEM_PROMPT = [
 export class RecommendationLlmService {
   private readonly logger = new Logger(RecommendationLlmService.name);
   private readonly cache = new Map<string, CacheEntry>();
+  private readonly inFlight = new Map<
+    string,
+    Promise<Map<number, LlmCandidateEvaluation> | null>
+  >();
+  private readonly callTimestamps: number[] = [];
+  private consecutiveFailures = 0;
+  private cooldownUntil = 0;
 
   constructor(private readonly config: ConfigService) {}
 
@@ -89,6 +102,54 @@ export class RecommendationLlmService {
     const cached = this.readCache(cacheKey);
     if (cached) return cached;
 
+    const existing = this.inFlight.get(cacheKey);
+    if (existing) return existing;
+
+    const now = Date.now();
+    if (now < this.cooldownUntil) {
+      this.logger.warn(
+        'LLM recommendation is in cooldown after upstream errors; falling back to local scoring',
+      );
+      return null;
+    }
+
+    if (!this.consumeGlobalQuota(now)) {
+      this.logger.warn(
+        'Global LLM recommendation rate limit reached; falling back to local scoring',
+      );
+      return null;
+    }
+
+    const validIndices = new Set(
+      input.candidates.map((candidate) => candidate.candidate_index),
+    );
+    const pending = this.fetchEvaluations(
+      apiUrl,
+      apiKey,
+      model,
+      timeoutMs,
+      payloadJson,
+      cacheKey,
+      validIndices,
+    );
+    this.inFlight.set(cacheKey, pending);
+
+    try {
+      return await pending;
+    } finally {
+      this.inFlight.delete(cacheKey);
+    }
+  }
+
+  private async fetchEvaluations(
+    apiUrl: string,
+    apiKey: string | undefined,
+    model: string,
+    timeoutMs: number,
+    payloadJson: string,
+    cacheKey: string,
+    validIndices: Set<number>,
+  ): Promise<Map<number, LlmCandidateEvaluation> | null> {
     try {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -113,6 +174,18 @@ export class RecommendationLlmService {
       });
 
       if (!response.ok) {
+        if (response.status === 429) {
+          const retryMs = parseRetryAfterMs(
+            response.headers.get('retry-after'),
+          );
+          this.cooldownUntil = Date.now() + retryMs;
+          this.consecutiveFailures = 0;
+          this.logger.warn(
+            `LLM rate limited (HTTP 429); pausing upstream calls for ${Math.round(retryMs / 1000)}s`,
+          );
+          return null;
+        }
+        this.recordFailure();
         this.logger.warn(
           `LLM recommendation request failed with HTTP ${response.status}; falling back to local scoring`,
         );
@@ -122,31 +195,58 @@ export class RecommendationLlmService {
       const body: unknown = await response.json();
       const content = extractMessageContent(body);
       if (!content) {
+        this.recordFailure();
         this.logger.warn(
           'LLM recommendation returned empty content; falling back to local scoring',
         );
         return null;
       }
 
-      const validIndices = new Set(
-        input.candidates.map((candidate) => candidate.candidate_index),
-      );
       const parsed = parseEvaluations(content, validIndices);
       if (parsed.size === 0) {
+        this.recordFailure();
         this.logger.warn(
           'LLM recommendation returned no valid evaluations; falling back to local scoring',
         );
         return null;
       }
 
+      this.consecutiveFailures = 0;
       this.writeCache(cacheKey, parsed);
       return parsed;
     } catch (error) {
+      this.recordFailure();
       const message = error instanceof Error ? error.message : String(error);
       this.logger.warn(
         `LLM recommendation unavailable (${message}); falling back to local scoring`,
       );
       return null;
+    }
+  }
+
+  private consumeGlobalQuota(now: number): boolean {
+    const windowStart = now - GLOBAL_RATE_LIMIT_WINDOW_MS;
+    while (
+      this.callTimestamps.length > 0 &&
+      this.callTimestamps[0] <= windowStart
+    ) {
+      this.callTimestamps.shift();
+    }
+    if (this.callTimestamps.length >= GLOBAL_RATE_LIMIT_MAX) {
+      return false;
+    }
+    this.callTimestamps.push(now);
+    return true;
+  }
+
+  private recordFailure(): void {
+    this.consecutiveFailures += 1;
+    if (this.consecutiveFailures >= FAILURE_THRESHOLD) {
+      this.cooldownUntil = Date.now() + COOLDOWN_MS;
+      this.consecutiveFailures = 0;
+      this.logger.warn(
+        `LLM failed ${FAILURE_THRESHOLD} times consecutively; pausing upstream calls for ${COOLDOWN_MS / 1000}s`,
+      );
     }
   }
 
@@ -173,6 +273,16 @@ export class RecommendationLlmService {
       value,
     });
   }
+}
+
+function parseRetryAfterMs(headerValue: string | null): number {
+  if (!headerValue) return COOLDOWN_MS;
+  const seconds = Number(headerValue.trim());
+  if (!Number.isFinite(seconds) || seconds <= 0) return COOLDOWN_MS;
+  return Math.min(
+    MAX_RETRY_AFTER_MS,
+    Math.max(MIN_RETRY_AFTER_MS, Math.round(seconds * 1000)),
+  );
 }
 
 function isLocalUrl(url: string): boolean {
