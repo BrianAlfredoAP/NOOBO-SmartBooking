@@ -3,13 +3,26 @@ import { Link, useLocation } from 'react-router'
 import Brand from './Brand.jsx'
 import LineChevron from '../ui/LineChevron.jsx'
 
-export default function DashboardHeader({ home, notificationCount, className = '', hidden = false, profile = null, notificationPage = false, sectionPage = null }) {
+export default function DashboardHeader({ home, notificationCount, className = '', hidden = false, loading = false, profile = null, notificationPage = false, sectionPage = null }) {
   const { pathname, search, state } = useLocation()
   const inbox = home + '/notifikasi'
   const from = pathname.startsWith(inbox) ? (state?.from || home) : pathname + search
 
   return (
-    <header aria-hidden={hidden || undefined} className={`app-header dashboard-header logistik-header${notificationPage ? ' logistik-notification-header' : sectionPage ? ' logistik-section-header' : ` ${className}`}`.trim()} inert={hidden || undefined}>
+    <header aria-busy={loading || undefined} aria-hidden={hidden || undefined} className={`app-header dashboard-header logistik-header${loading ? ' is-loading' : ''}${notificationPage ? ' logistik-notification-header' : sectionPage && !sectionPage.showBrand ? ` logistik-section-header${sectionPage.consistentHeader ? ' logistik-section-header--large' : ''}` : ` ${className}`}`.trim()} inert={hidden || undefined}>
+      {loading && (
+        <span aria-hidden="true" className={`logistik-header-skeleton${notificationPage ? ' is-notification' : sectionPage && !sectionPage.showBrand ? ' is-section' : ' is-branded'}`}>
+          {notificationPage ? (
+            <><i className="logistik-header-skeleton__circle" /><i className="logistik-header-skeleton__title" /></>
+          ) : sectionPage && !sectionPage.showBrand ? (
+            <><i className="logistik-header-skeleton__circle" /><i className="logistik-header-skeleton__title" /></>
+          ) : sectionPage?.showBrand ? (
+            <i className="logistik-header-skeleton__logo" />
+          ) : (
+            <><i className="logistik-header-skeleton__logo" /><span><i className="logistik-header-skeleton__circle" /></span></>
+          )}
+        </span>
+      )}
       {notificationPage ? (
         <>
           <Link aria-label="Keluar dari notifikasi" className="logistik-notification-back" to={from}><LineChevron direction="left" size={21} /></Link>
@@ -17,8 +30,9 @@ export default function DashboardHeader({ home, notificationCount, className = '
         </>
       ) : sectionPage ? (
         <>
-          <Link aria-label="Kembali" className="logistik-section-header-back" to={sectionPage.backTo}><LineChevron direction="left" size={21} /></Link>
-          <h1>{sectionPage.title}</h1>
+          {sectionPage.showBrand
+            ? <><Brand to={home} />{sectionPage.title && <h1>{sectionPage.title}</h1>}</>
+            : <><Link aria-label="Kembali" className="logistik-section-header-back" to={sectionPage.backTo}><LineChevron direction="left" size={21} /></Link><h1>{sectionPage.title}</h1></>}
         </>
       ) : (
         <>

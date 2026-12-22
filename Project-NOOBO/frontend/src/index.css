@@ -2140,6 +2140,7 @@ button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 .logistik-editor .stage-progress { margin-bottom:2px; }
 .help-faq { display:grid; gap:0; }
 .help-faq details { padding:10px 0; border-top:1px solid var(--noobo-border); }
+.app-shell--logistik .help-faq > details:first-child { border-top:0; }
 .help-faq summary { display:flex; min-height:38px; align-items:center; justify-content:space-between; gap:8px; color:var(--noobo-text); font-size:12px; font-weight:600; cursor:pointer; list-style:none; }
 .help-faq summary::-webkit-details-marker { display:none; }
 .help-faq details[open] summary .logistik-chevron { transform:rotate(90deg); }
@@ -2528,10 +2529,25 @@ button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 .app-shell--logistik .logistik-home-header.is-visible { transform:translateX(-50%); visibility:visible; pointer-events:auto; }
 .app-shell--logistik .logistik-notification-header { position:fixed; z-index:20; top:0; left:50%; width:min(100%,440px); min-height:56px; justify-content:flex-start; gap:12px; transform:translateX(-50%); visibility:visible; opacity:1; pointer-events:auto; background:var(--noobo-navy); transition:none; }
 .app-shell--logistik .logistik-section-header { min-height:56px; justify-content:center; padding-inline:52px; background:var(--noobo-navy); }
+.app-shell--logistik .logistik-section-header--large { min-height:64px; }
 .logistik-section-header h1 { max-width:100%; margin:0; overflow:hidden; color:#fff; font-size:15px; font-weight:700; text-align:center; text-overflow:ellipsis; white-space:nowrap; }
 .logistik-section-header-back { position:absolute; left:14px; display:grid; width:36px; height:36px; place-items:center; border-radius:50%; color:#fff; text-decoration:none; }
 .logistik-section-header-back svg,.logistik-notification-back svg { display:block; }
 .logistik-section-header-back:active { background:rgb(255 255 255 / 14%); }
+.logistik-header.is-loading > :not(.logistik-header-skeleton) { visibility:hidden; }
+.logistik-header-skeleton { position:absolute; z-index:1; inset:0; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 18px; pointer-events:none; }
+.logistik-header-skeleton i { position:relative; display:block; overflow:hidden; border-radius:7px; background:rgb(255 255 255 / 15%); }
+.logistik-header-skeleton i::after { position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgb(255 255 255 / 70%),transparent); content:""; transform:translateX(-100%); animation:logistik-skeleton-shimmer 1.2s ease-in-out infinite; }
+.logistik-header-skeleton__logo { width:96px; height:25px; }
+.logistik-header-skeleton > span { display:flex; align-items:center; gap:8px; }
+.logistik-header-skeleton__circle { width:38px; height:38px; flex:0 0 auto; border-radius:50% !important; }
+.logistik-header-skeleton__title { position:absolute !important; left:50%; width:116px; height:16px; transform:translateX(-50%); }
+.logistik-header-skeleton.is-section { justify-content:flex-start; }
+.logistik-header-skeleton.is-notification { justify-content:flex-start; }
+.app-shell--logistik .logistik-header-skeleton.is-branded { padding-inline:22px; }
+@media (prefers-reduced-motion:reduce) {
+  .logistik-header-skeleton i::after { animation:none; }
+}
 .app-shell--logistik:has(.logistik-notification-header) .peminjam-bottom-nav { display:none; }
 .logistik-notification-header h1 { position:absolute; left:50%; margin:0; color:#fff; font-size:15px; font-weight:650; transform:translateX(-50%); }
 .logistik-notification-back { position:relative; z-index:1; display:grid; width:38px; height:38px; flex:0 0 auto; place-items:center; border-radius:50%; color:#fff; text-decoration:none; }
@@ -2567,9 +2583,11 @@ html:has(.app-shell--logistik .logistik-home),body:has(.app-shell--logistik .log
 .app-shell--logistik .logistik-home-header { min-height:64px; }
 .app-shell--logistik .logistik-header:not(.logistik-notification-header) { position:fixed; z-index:20; top:0; left:50%; width:min(100%,440px); min-height:64px; justify-content:space-between; gap:12px; transform:translateX(-50%); }
 .app-shell--logistik .logistik-header.logistik-section-header,.app-shell--logistik .logistik-header.logistik-notification-header { min-height:56px; }
+.app-shell--logistik .logistik-header.logistik-section-header--large { min-height:64px; }
 .app-shell--logistik .logistik-header.logistik-section-header { justify-content:center; }
 .app-shell--logistik .logistik-main--fixed-header { padding-top:88px; }
 .app-shell--logistik:has(.logistik-section-header,.logistik-notification-header) .logistik-main--fixed-header { padding-top:80px; }
+.app-shell--logistik:has(.logistik-section-header--large) .logistik-main--fixed-header { padding-top:88px; }
 .app-shell--logistik .logistik-main--no-bottom-nav { padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
 .app-shell--logistik .logistik-main--no-bottom-nav:has(.logistik-add-button) { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
 .app-shell--logistik .logistik-main--no-bottom-nav .logistik-add-button { position:fixed; z-index:12; bottom:calc(12px + env(safe-area-inset-bottom)); left:50%; width:min(calc(100vw - 36px),404px); transform:translateX(-50%); }
@@ -2663,13 +2681,21 @@ html:has(.app-shell--logistik .logistik-home),body:has(.app-shell--logistik .log
 .app-shell--logistik .logistik-page:not(.logistik-home) > .workflow-heading .page-description { margin:2px 0 0; color:#68778b; font-size:12px; line-height:1.5; }
 .app-shell--logistik .logistik-page:not(.logistik-home) .ui-card,
 .app-shell--logistik .workflow-page.logistik-profile-page .ui-card { border-color:#e6ebf1; border-radius:14px; box-shadow:0 3px 12px rgb(30 53 78 / 4%); }
+.app-shell--logistik .logistik-profile-card { box-sizing:border-box; width:100%; min-width:0; grid-template-columns:52px minmax(0,1fr); align-items:center; gap:14px; }
+.app-shell--logistik .logistik-profile-card .dashboard-avatar { grid-row:1; }
+.app-shell--logistik .logistik-profile-card .profile-identity { min-width:0; overflow-wrap:anywhere; }
+.app-shell--logistik .logistik-profile-card .profile-identity h2 { overflow-wrap:anywhere; font-size:17px; line-height:1.35; }
+.app-shell--logistik .logistik-profile-card .profile-identity p { line-height:1.45; }
+.app-shell--logistik .logistik-profile-card .confirmation-details { grid-column:1/-1; min-width:0; gap:0; }
+.app-shell--logistik .logistik-profile-card .confirmation-details > div { grid-template-columns:minmax(90px,.7fr) minmax(0,1.3fr); gap:10px; padding:9px 0; border-bottom:1px solid #edf1f5; font-size:12px; line-height:1.45; }
+.app-shell--logistik .logistik-profile-card .confirmation-details > div:last-child { padding-bottom:0; border-bottom:0; }
+.app-shell--logistik .logistik-profile-card .confirmation-details dd { min-width:0; overflow-wrap:anywhere; }
 .app-shell--logistik .logistik-page:not(.logistik-home) .logistik-request-card,
 .app-shell--logistik .logistik-page:not(.logistik-home) .logistik-list-row,
 .app-shell--logistik .workflow-page.logistik-profile-page .profile-menu-card { border-radius:12px; transition:border-color .16s ease, background-color .16s ease, transform .16s ease; }
 .app-shell--logistik .logistik-page:not(.logistik-home) .logistik-request-card:active,
 .app-shell--logistik .logistik-page:not(.logistik-home) .logistik-list-row:active,
 .app-shell--logistik .workflow-page.logistik-profile-page .profile-menu-card:active { transform:scale(.99); }
-.app-shell--logistik .logistik-profile-page > .profile-logout { width:100%; min-height:46px; }
 .app-shell--logistik .logistik-data-home { gap:16px; }
 .app-shell--logistik .logistik-data-home > .workflow-heading { margin:0 0 2px; }
 .app-shell--logistik .logistik-data-home__heading h1 { font-size:22px; line-height:1.25; }
@@ -2681,6 +2707,13 @@ html:has(.app-shell--logistik .logistik-home),body:has(.app-shell--logistik .log
 .app-shell--logistik .logistik-data-home .logistik-data-option > .logistik-chevron { color:#68778b; }
 .app-shell--logistik .logistik-data-home .logistik-data-option:hover { border-color:#c8d7e8; background:#fcfdff; }
 .app-shell--logistik .logistik-data-home .logistik-data-option:active { transform:scale(.99); }
+.app-shell--logistik .workflow-page.logistik-profile-page > .profile-menu-card { width:100%; min-height:50px; border-radius:12px; background:#fff; color:var(--noobo-text); cursor:pointer; text-align:left; }
+.app-shell--logistik .workflow-page.logistik-profile-page > .profile-menu-card > span { flex:1; }
+.app-shell--logistik .workflow-page.logistik-profile-page > .profile-menu-card > svg { flex:0 0 auto; color:var(--noobo-blue); }
+.app-shell--logistik .workflow-page.logistik-profile-page > .profile-logout { width:100%; min-height:46px; }
+@media (max-width:380px) {
+  .app-shell--logistik .logistik-profile-card .confirmation-details > div { grid-template-columns:minmax(0,1fr); gap:3px; }
+}
 .app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link) { transition:transform .2s cubic-bezier(.2,.75,.25,1),background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease; }
 .app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link):active { transform:scale(.985); }
 .app-shell--logistik .logistik-main--no-bottom-nav .logistik-add-button:active { transform:translateX(-50%) scale(.985); }
