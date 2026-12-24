@@ -1897,15 +1897,6 @@ button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 .help-intro p,.help-contact p { margin:0; color:var(--noobo-muted); font-size:12px; line-height:1.55; }
 .help-faq { display:grid; gap:0; }
 .help-faq > h2 { display:flex; align-items:center; gap:8px; padding:14px 0 8px; }
-.help-faq details { border-top:1px solid var(--noobo-border); }
-.help-faq summary { display:flex; min-height:52px; align-items:center; justify-content:space-between; gap:12px; list-style:none; cursor:pointer; color:var(--noobo-text); font-size:12px; font-weight:600; }
-.help-faq summary::-webkit-details-marker { display:none; }
-.help-faq summary .logistik-chevron { flex:0 0 auto; color:var(--noobo-blue); transition:transform .16s ease; }
-.help-faq details[open] summary .logistik-chevron { transform:rotate(90deg); }
-.faq-answer { display:grid; grid-template-rows:0fr; transition:grid-template-rows .18s ease; }
-.help-faq details[open] .faq-answer { grid-template-rows:1fr; }
-.faq-answer p { min-height:0; overflow:hidden; margin:0; color:var(--noobo-muted); font-size:12px; line-height:1.55; }
-.help-faq details[open] .faq-answer p { padding:0 0 13px; }
 .help-contact { display:grid; gap:8px; padding-top:15px; border-top:1px solid var(--noobo-border); }
 .about-page { gap:16px; }
 .about-editorial { display:grid; gap:9px; }
@@ -2195,11 +2186,6 @@ button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 .simulation-stamp { padding:8px; border-radius:5px; background:var(--noobo-light); color:var(--noobo-blue); text-align:center; font-size:10px; font-weight:700; }
 .logistik-editor .stage-progress { margin-bottom:2px; }
 .help-faq { display:grid; gap:0; }
-.help-faq details { padding:10px 0; border-top:1px solid var(--noobo-border); }
-.help-faq summary { display:flex; min-height:38px; align-items:center; justify-content:space-between; gap:8px; color:var(--noobo-text); font-size:12px; font-weight:600; cursor:pointer; list-style:none; }
-.help-faq summary::-webkit-details-marker { display:none; }
-.help-faq details[open] summary .logistik-chevron { transform:rotate(90deg); }
-.help-faq details p { margin:8px 0 0; color:var(--noobo-muted); font-size:11px; line-height:1.55; }
 .logistik-page .about-lead { margin:0; color:var(--noobo-text); font-size:15px; font-weight:600; line-height:1.45; }
 .logistik-page > p:not(.demo-disclaimer) { margin:0; color:var(--noobo-muted); font-size:12px; line-height:1.55; }
 .logistik-page > .profile-menu { display:grid; gap:8px; }
@@ -2725,38 +2711,49 @@ html:has(.app-shell--logistik .logistik-home),body:has(.app-shell--logistik .log
 .app-shell--logistik .workflow-page.logistik-profile-page .ui-card { border-color:#e6ebf1; border-radius:14px; box-shadow:0 3px 12px rgb(30 53 78 / 4%); }
 .app-shell--logistik .logistik-page:not(.logistik-home) .logistik-request-card,
 .app-shell--logistik .logistik-page:not(.logistik-home) .logistik-list-row,
-.app-shell--logistik .workflow-page.logistik-profile-page .profile-menu-card { border-radius:12px; transition:border-color .16s ease, background-color .16s ease, transform .16s ease; }
-.app-shell--logistik .logistik-page:not(.logistik-home) .logistik-request-card:active,
-.app-shell--logistik .logistik-page:not(.logistik-home) .logistik-list-row:active,
-.app-shell--logistik .workflow-page.logistik-profile-page .profile-menu-card:active { transform:scale(.99); }
+.app-shell--logistik .workflow-page.logistik-profile-page .profile-menu-card { border-radius:12px; }
 .app-shell--logistik .logistik-profile-page > .profile-logout { width:100%; min-height:46px; }
 .app-shell--logistik .logistik-data-home { gap:16px; }
 .app-shell--logistik .logistik-data-home > .workflow-heading { margin:0 0 2px; }
 .app-shell--logistik .logistik-data-home__heading h1 { font-size:22px; line-height:1.25; }
 .app-shell--logistik .logistik-data-home .logistik-data-options { gap:10px; }
-.app-shell--logistik .logistik-data-home .logistik-data-option { min-height:82px; grid-template-columns:48px minmax(0,1fr) 20px; gap:4px 12px; padding:14px; border-color:#e4eaf1; border-radius:14px; background:#fff; box-shadow:0 3px 12px rgb(30 53 78 / 4%); transition:border-color .16s ease,background-color .16s ease,transform .16s ease; }
+.app-shell--logistik .logistik-data-home .logistik-data-option { min-height:82px; grid-template-columns:48px minmax(0,1fr) 20px; gap:4px 12px; padding:14px; border-color:#e4eaf1; border-radius:14px; background:#fff; box-shadow:0 3px 12px rgb(30 53 78 / 4%); }
 .app-shell--logistik .logistik-data-home .logistik-data-option > span:first-child { width:44px; height:44px; border:1px solid #e8eef6; border-radius:13px; background:#f5f8fc; color:#17579b; }
 .app-shell--logistik .logistik-data-home .logistik-data-option strong { color:#202d41; font-size:14px; font-weight:700; }
 .app-shell--logistik .logistik-data-home .logistik-data-option small { color:#68778b; font-size:11px; line-height:1.45; }
 .app-shell--logistik .logistik-data-home .logistik-data-option > .logistik-chevron { color:#68778b; }
 .app-shell--logistik .logistik-data-home .logistik-data-option:hover { border-color:#c8d7e8; background:#fcfdff; }
-.app-shell--logistik .logistik-data-home .logistik-data-option:active { transform:scale(.99); }
-.app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link) { transition:transform var(--motion-duration-base) var(--motion-ease-spring),background-color var(--motion-duration-fast) var(--motion-ease-out),border-color var(--motion-duration-fast) var(--motion-ease-out),color var(--motion-duration-fast) var(--motion-ease-out),box-shadow var(--motion-duration-fast) var(--motion-ease-out); }
-.app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link):active:not(:disabled) { transform:scale(var(--motion-press-scale)); transition-duration:100ms,var(--motion-duration-fast),var(--motion-duration-fast),var(--motion-duration-fast),var(--motion-duration-fast); transition-timing-function:var(--motion-ease-out); }
-.app-shell--logistik .logistik-main--no-bottom-nav .logistik-add-button:active:not(:disabled) { transform:translateX(-50%) scale(var(--motion-press-scale)); }
-.app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link):not(.logistik-filter-dropdown__trigger) svg { transform-origin:center; transition:transform var(--motion-duration-base) var(--motion-ease-spring),color var(--motion-duration-fast) var(--motion-ease-out); }
-.app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link):not(.logistik-filter-dropdown__trigger):active:not(:disabled) svg { transform:scale(.92); }
-:root:not(:has(.app-shell--logistik))::view-transition-old(root) { animation:none !important; }
-:root:not(:has(.app-shell--logistik))::view-transition-new(root) { animation:logistik-page-slide-in .34s cubic-bezier(.22,.61,.36,1) both; }
-@keyframes logistik-page-slide-in { from { transform:translateX(100%); } to { transform:translateX(0); } }
-:root:has(.app-shell--logistik)::view-transition-old(root),
-:root:has(.app-shell--logistik)::view-transition-new(root) { animation:none !important; }
-:root:has(.app-shell--peminjam)::view-transition-old(root),
-:root:has(.app-shell--peminjam)::view-transition-new(root) { animation:none !important; }
+
+/* Unified tactile press & icon response shared symmetrically across Peminjam & Logistik shells */
+.app-shell :is(a,button):not(.peminjam-bottom-nav__link):not(.ui-accordion__trigger):not(.ui-modal__close):not(.logistik-return-sheet__close) {
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out);
+}
+.app-shell :is(a,button):not(.peminjam-bottom-nav__link):not(.ui-accordion__trigger):not(.ui-modal__close):not(.logistik-return-sheet__close):active:not(:disabled):not(.is-disabled) {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: 100ms, var(--motion-duration-fast), var(--motion-duration-fast), var(--motion-duration-fast), var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-out);
+}
+.app-shell--logistik .logistik-main--no-bottom-nav .logistik-add-button:active:not(:disabled) {
+  transform: translateX(-50%) scale(var(--motion-press-scale));
+}
+.app-shell :is(a,button):not(.peminjam-bottom-nav__link):not(.logistik-filter-dropdown__trigger):not(.ui-accordion__trigger) svg {
+  transform-origin: center;
+  transition: transform var(--motion-duration-base) var(--motion-ease-spring), color var(--motion-duration-fast) var(--motion-ease-out);
+}
+.app-shell :is(a,button):not(.peminjam-bottom-nav__link):not(.logistik-filter-dropdown__trigger):not(.ui-accordion__trigger):active:not(:disabled):not(.is-disabled) svg {
+  transform: scale(.92);
+}
 @media (prefers-reduced-motion:reduce) {
-  .app-shell--logistik :is(a,button) { transition:none; }
-  .app-shell--logistik :is(a,button) svg { transition:none; }
-  ::view-transition-old(root),::view-transition-new(root) { animation:none !important; }
+  .app-shell :is(a,button),
+  .app-shell :is(a,button) svg { transition:none; }
+  .app-shell :is(a,button):active:not(:disabled):not(.is-disabled),
+  .app-shell :is(a,button):active:not(:disabled):not(.is-disabled) svg { transform:none; }
+  .app-shell--logistik .logistik-main--no-bottom-nav .logistik-add-button:active:not(:disabled) { transform:translateX(-50%); }
 }
 .logistik-page-skeleton { display:grid; min-width:0; gap:14px; padding:2px 0 16px; }
 .logistik-skeleton-heading { display:grid; gap:8px; margin-bottom:2px; }
