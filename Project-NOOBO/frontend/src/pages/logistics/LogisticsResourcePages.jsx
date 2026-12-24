@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Boxes, Building2, CalendarDays, ClipboardCheck, Clock3, ImagePlus, MapPin, Package, Plus, Search, Trash2, X } from 'lucide-react'
+import { Bell, Boxes, Building2, CalendarDays, ClipboardCheck, Clock3, ImagePlus, Loader2, MapPin, Package, Plus, Search, Trash2, X } from 'lucide-react'
 import LineChevron from '../../components/ui/LineChevron.jsx'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
@@ -7,6 +7,7 @@ import Card from '../../components/ui/Card.jsx'
 import Input from '../../components/ui/Input.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import FilterDropdown from '../../components/ui/FilterDropdown.jsx'
+import { prefersReducedMotion } from '../../components/ui/motion-origin.js'
 import StageProgress from '../../components/common/StageProgress.jsx'
 import { InfoRows, PageTitle, StatusBadge } from './logisticsShared.jsx'
 import { formatDashboardDate, inventoryStages, roomStages } from './logisticsUtils.js'
@@ -197,7 +198,7 @@ export function Dashboard({ ctx }) {
                       const card = track?.querySelectorAll('.logistik-schedule-card')[index]
                       if (!track || !card) return
                       const left = track.scrollLeft + card.getBoundingClientRect().left - track.getBoundingClientRect().left
-                      track.scrollTo({ left, behavior: 'smooth' })
+                      track.scrollTo({ left, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
                     }}
                     type="button"
                   >
@@ -323,23 +324,44 @@ export function DataHome() {
   )
 }
 
-export function ResourceEditor({ kind, initialValue, onSave, onClose, saving = false }) {
+function createInitialResourceForm(kind, initialValue) {
+  const isRoom = kind === 'room'
+  if (initialValue) return { ...initialValue, photo: initialValue.photoPath || initialValue.photo || '' }
+  return isRoom
+    ? { name: '', code: '', building: '', floor: '', category: '', capacity: '', equipment: [], available: true, condition: 'Baik', description: '', photo: '' }
+    : { name: '', category: '', code: '', stock: '', unit: 'unit', condition: 'Baik', location: 'Gudang Logistik', available: true, description: '', photo: '' }
+}
+
+function ResourceEditorForm({ kind, initialValue, onSave, onClose, saving = false }) {
   const isRoom = kind === 'room'
   const resourceLabel = isRoom ? 'ruangan' : 'inventaris'
   const stages = isRoom ? roomStages : inventoryStages
   const [step, setStep] = useState(0)
+  const [stepDir, setStepDir] = useState('initial')
   const [errors, setErrors] = useState({})
-  const [form, setForm] = useState(() => initialValue
-    ? { ...initialValue, photo: initialValue.photoPath || initialValue.photo || '' }
-    : (isRoom
-    ? { name: '', code: '', building: '', floor: '', category: '', capacity: '', equipment: [], available: true, condition: 'Baik', description: '', photo: '' }
-    : { name: '', category: '', code: '', stock: '', unit: 'unit', condition: 'Baik', location: 'Gudang Logistik', available: true, description: '', photo: '' }))
+  const [form, setForm] = useState(() => createInitialResourceForm(kind, initialValue))
   const [photoFile, setPhotoFile] = useState(null)
   const [photoPreview, setPhotoPreview] = useState(() => initialValue?.photo || '')
+  const [photoLoading, setPhotoLoading] = useState(false)
+  const photoLoadStartedAt = useRef(0)
+  const photoLoadTimer = useRef(null)
 
   useEffect(() => () => {
+    window.clearTimeout(photoLoadTimer.current)
     if (photoPreview.startsWith('blob:')) URL.revokeObjectURL(photoPreview)
   }, [photoPreview])
+
+  const finishPhotoLoading = () => {
+    window.clearTimeout(photoLoadTimer.current)
+    const minDuration = prefersReducedMotion() ? 0 : 220
+    const elapsed = performance.now() - photoLoadStartedAt.current
+    const remaining = Math.max(0, minDuration - elapsed)
+    if (remaining === 0) {
+      setPhotoLoading(false)
+    } else {
+      photoLoadTimer.current = window.setTimeout(() => setPhotoLoading(false), remaining)
+    }
+  }
 
   const update = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }))
@@ -364,18 +386,31 @@ export function ResourceEditor({ kind, initialValue, onSave, onClose, saving = f
   }
 
   const advance = async () => {
-    if (!validate()) return
-    if (step < stages.length - 1) setStep(step + 1)
-    else await onSave({ ...form, photoFile, capacity: Number(form.capacity) || 0, stock: Number(form.stock) || 0 })
+    if (!validate() || photoLoading) return
+    if (step < stages.length - 1) {
+      setStepDir('forward')
+      setStep((current) => current + 1)
+    } else {
+      await onSave({ ...form, photoFile, capacity: Number(form.capacity) || 0, stock: Number(form.stock) || 0 })
+    }
+  }
+
+  const goPrev = () => {
+    if (step === 0) {
+      onClose()
+      return
+    }
+    setStepDir('backward')
+    setStep((current) => current - 1)
   }
 
   const toggleEquipment = (value) => update('equipment', form.equipment.includes(value) ? form.equipment.filter((item) => item !== value) : [...form.equipment, value])
 
   return (
-    <Modal className="logistik-editor-modal" onClose={onClose} open title={`${initialValue ? 'Ubah' : 'Tambah'} ${isRoom ? 'ruangan' : 'inventaris'}`}>
-      <div className="logistik-editor">
-        <StageProgress activeIndex={step} stages={stages} label="Tahapan formulir" />
-        <div className="logistik-editor__body">
+    <div className="logistik-editor">
+      <StageProgress activeIndex={step} stages={stages} label="Tahapan formulir" />
+      <div className="logistik-editor__body">
+        <div className="logistik-editor__step" data-dir={stepDir} key={step}>
           {step === 0 && (
             <>
               <Input aria-label={isRoom ? 'Nama ruangan' : 'Nama barang'} error={errors.name} onChange={(event) => update('name', event.target.value)} placeholder={isRoom ? 'Nama ruangan' : 'Nama barang'} required value={form.name} />
@@ -396,13 +431,14 @@ export function ResourceEditor({ kind, initialValue, onSave, onClose, saving = f
               )}
               <div className="form-field">
                 <span className="form-field__label">Foto {resourceLabel} <span aria-hidden="true">*</span></span>
-                <label className="logistik-photo-upload">
-                  <ImagePlus size={17} aria-hidden="true" />
-                  <span>{photoFile ? 'Ganti foto' : photoPreview ? 'Ganti foto' : 'Tambahkan foto'}</span>
+                <label className={`logistik-photo-upload${photoLoading ? ' is-loading' : ''}`}>
+                  {photoLoading ? <Loader2 className="logistik-photo-spinner" size={17} aria-hidden="true" /> : <ImagePlus size={17} aria-hidden="true" />}
+                  <span>{photoLoading ? 'Memuat foto…' : photoFile || photoPreview ? 'Ganti foto' : 'Tambahkan foto'}</span>
                   <input
                     accept="image/jpeg,image/png,image/webp"
                     aria-label={`Tambahkan foto ${resourceLabel}`}
                     aria-required="true"
+                    disabled={saving}
                     onClick={(event) => { event.currentTarget.value = '' }}
                     onChange={(event) => {
                       const file = event.target.files?.[0]
@@ -418,21 +454,41 @@ export function ResourceEditor({ kind, initialValue, onSave, onClose, saving = f
                         return
                       }
                       setErrors((current) => ({ ...current, photo: '' }))
+                      window.clearTimeout(photoLoadTimer.current)
+                      photoLoadStartedAt.current = performance.now()
+                      setPhotoLoading(true)
                       setPhotoFile(file)
                       setPhotoPreview(URL.createObjectURL(file))
                     }}
                     type="file"
                   />
                 </label>
-                <small className="logistik-photo-hint">JPG, PNG, atau WebP · Maksimal 5 MB</small>
+                <small className="logistik-photo-hint">
+                  {photoFile ? `${photoFile.name} · ${(photoFile.size / (1024 * 1024)).toFixed(2)} MB` : 'JPG, PNG, atau WebP · Maksimal 5 MB'}
+                </small>
                 {errors.photo && <p className="form-field__message form-field__message--error">{errors.photo}</p>}
                 {photoPreview && (
-                  <div className="logistik-photo-preview-wrap">
-                    <img alt={`Pratinjau foto ${form.name || resourceLabel}`} className="logistik-photo-preview" src={photoPreview} />
+                  <div className={`logistik-photo-preview-wrap${photoLoading ? ' is-loading' : ''}`}>
+                    <img
+                      alt={`Pratinjau foto ${form.name || resourceLabel}`}
+                      className={`logistik-photo-preview${photoLoading ? ' is-loading' : ' is-ready'}`}
+                      onError={() => { window.clearTimeout(photoLoadTimer.current); setPhotoLoading(false) }}
+                      onLoad={finishPhotoLoading}
+                      src={photoPreview}
+                    />
+                    {photoLoading && (
+                      <div aria-live="polite" className="logistik-photo-loading-overlay" role="status">
+                        <Loader2 className="logistik-photo-spinner" size={20} aria-hidden="true" />
+                        <span>Memuat pratinjau…</span>
+                      </div>
+                    )}
                     <button
                       aria-label={`Hapus foto ${resourceLabel}`}
                       className="logistik-photo-remove"
+                      disabled={saving}
                       onClick={() => {
+                        window.clearTimeout(photoLoadTimer.current)
+                        setPhotoLoading(false)
                         setPhotoFile(null)
                         setPhotoPreview('')
                         update('photo', '')
@@ -489,7 +545,18 @@ export function ResourceEditor({ kind, initialValue, onSave, onClose, saving = f
           )}
           {step === 2 && (
             <Card className="logistik-confirm-card">
-              {isRoom && photoPreview && <img alt={`Foto ${form.name}`} className="logistik-photo-preview" src={photoPreview} />}
+              {photoPreview && (
+                <div className={`logistik-photo-preview-wrap logistik-photo-preview-wrap--confirm${saving && photoFile ? ' is-uploading' : ''}`}>
+                  <img alt={`Foto ${form.name || resourceLabel}`} className="logistik-photo-preview is-ready" src={photoPreview} />
+                  {saving && photoFile && (
+                    <div aria-live="polite" className="logistik-photo-loading-overlay" role="status">
+                      <Loader2 className="logistik-photo-spinner" size={20} aria-hidden="true" />
+                      <span>Mengunggah foto…</span>
+                      <span aria-hidden="true" className="logistik-photo-upload-bar"><i /></span>
+                    </div>
+                  )}
+                </div>
+              )}
               <h3>Konfirmasi data</h3>
               <InfoRows rows={isRoom
                 ? [['Nama', form.name], ['Kode', form.code], ['Lokasi', `${form.building}${form.floor ? ` · Lt. ${form.floor}` : ''}`], ['Kapasitas', `${form.capacity} orang`], ['Fasilitas', form.equipment.join(', ') || 'Belum dipilih'], ['Kondisi', form.condition]]
@@ -497,13 +564,34 @@ export function ResourceEditor({ kind, initialValue, onSave, onClose, saving = f
               />
             </Card>
           )}
-          <textarea aria-label="Deskripsi (opsional)" className="form-control logistik-textarea" maxLength="300" onChange={(event) => update('description', event.target.value)} placeholder="Deskripsi (opsional)" value={form.description} />
         </div>
-        <div className="logistik-editor__actions">
-          <Button disabled={saving} onClick={() => (step === 0 ? onClose() : setStep(step - 1))} variant="secondary">{step === 0 ? 'Batal' : 'Kembali'}</Button>
-          <Button loading={saving} onClick={advance}>{step === stages.length - 1 ? 'Simpan' : 'Lanjut'}{step < stages.length - 1 && <LineChevron className="logistik-chevron" />}</Button>
-        </div>
+        <textarea aria-label="Deskripsi (opsional)" className="form-control logistik-textarea" disabled={saving} maxLength="300" onChange={(event) => update('description', event.target.value)} placeholder="Deskripsi (opsional)" value={form.description} />
       </div>
+      <div className="logistik-editor__actions">
+        <Button disabled={saving} onClick={goPrev} variant="secondary">{step === 0 ? 'Batal' : 'Kembali'}</Button>
+        <Button disabled={photoLoading} loading={saving} onClick={advance}>
+          {step === stages.length - 1
+            ? (saving ? (photoFile ? 'Mengunggah foto' : 'Menyimpan') : 'Simpan')
+            : 'Lanjut'}
+          {step < stages.length - 1 && <LineChevron className="logistik-chevron" />}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+export function ResourceEditor({ open = true, sessionKey = 0, kind, initialValue, onSave, onClose, saving = false }) {
+  const isRoom = kind === 'room'
+  return (
+    <Modal className="logistik-editor-modal" onClose={onClose} open={open} title={`${initialValue ? 'Ubah' : 'Tambah'} ${isRoom ? 'ruangan' : 'inventaris'}`}>
+      <ResourceEditorForm
+        initialValue={initialValue}
+        key={sessionKey}
+        kind={kind}
+        onClose={onClose}
+        onSave={onSave}
+        saving={saving}
+      />
     </Modal>
   )
 }
@@ -519,8 +607,10 @@ export function ResourceList({ kind, ctx }) {
   const filter = filterSelection?.search === location.search ? filterSelection.value : requestedFilter
   const [editor, setEditor] = useState(() => {
     const target = data.find((item) => item.id === location.state?.editId)
-    return target ? { initial: target } : null
+    return target ? { open: true, initial: target, key: 1 } : { open: false, initial: null, key: 0 }
   })
+  const openEditor = (initial = null) => setEditor((current) => ({ open: true, initial, key: current.key + 1 }))
+  const closeEditor = () => setEditor((current) => ({ ...current, open: false }))
   const [deleteItem, setDeleteItem] = useState(null)
   const [feedback, setFeedback] = useState('')
   const [saving, setSaving] = useState(false)
@@ -544,7 +634,7 @@ export function ResourceList({ kind, ctx }) {
     try {
       await ctx.saveResource(kind, value, editor.initial?.id)
       setFeedback(`${isRoom ? 'Data ruangan' : 'Data inventaris'} berhasil ${editor.initial ? 'diperbarui' : 'ditambahkan'}.`)
-      setEditor(null)
+      closeEditor()
     } catch (error) {
       setFeedback(error.message)
     } finally {
@@ -597,7 +687,7 @@ export function ResourceList({ kind, ctx }) {
             </div>
             <div className="logistik-resource-actions">
               <Button onClick={() => navigate(`/logistik/${isRoom ? 'ruangan' : 'inventaris'}/${item.id}`, { state: { from: location.pathname } })} variant="secondary">Detail</Button>
-              <Button onClick={() => setEditor({ initial: item })} variant="secondary">Ubah</Button>
+              <Button onClick={() => openEditor(item)} variant="secondary">Ubah</Button>
               <Button aria-label={`Hapus ${item.name}`} onClick={() => setDeleteItem(item)} variant="tertiary"><Trash2 size={16} /></Button>
             </div>
           </Card>
@@ -605,11 +695,11 @@ export function ResourceList({ kind, ctx }) {
           <p className="logistik-filter-empty">Tidak ada data sesuai pencarian atau filter.</p>
         )}
       </div>
-      <Button className="logistik-add-button" onClick={() => { setFeedback(''); setEditor({ initial: null }) }}>
+      <Button className="logistik-add-button" onClick={() => { setFeedback(''); openEditor(null) }}>
         <Plus size={18} />{isRoom ? 'Tambah Ruangan' : 'Tambah Inventaris'}
       </Button>
       {feedback && <p className="form-feedback" role="status">{feedback}</p>}
-      {editor && <ResourceEditor initialValue={editor.initial} kind={kind} onClose={() => !saving && setEditor(null)} onSave={save} saving={saving} />}
+      <ResourceEditor initialValue={editor.initial} kind={kind} onClose={() => !saving && closeEditor()} onSave={save} open={editor.open} saving={saving} sessionKey={editor.key} />
       <Modal onClose={() => !deleting && setDeleteItem(null)} open={Boolean(deleteItem)} title={`Nonaktifkan ${isRoom ? 'ruangan' : 'inventaris'}?`}>
         <p className="modal-copy">Data “{deleteItem?.name}” akan dinonaktifkan di sistem. Penghapusan ditolak otomatis bila masih terkait pengajuan aktif.</p>
         <div className="modal-actions">

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, Bell, CalendarCheck, ChevronDown, ChevronRight, CircleHelp, ClipboardList, FileCheck2, FileQuestion, Info, LogOut, PackageCheck, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router'
 import AboutBrand from '../../components/layout/AboutBrand.jsx'
+import AccordionItem from '../../components/ui/Accordion.jsx'
 import Badge from '../../components/ui/Badge.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
@@ -60,7 +61,18 @@ function HelpPage() {
       <section className="help-intro"><CircleHelp size={21} /><div><h2>Pusat Bantuan</h2><p>Jawaban untuk alur pengajuan dan peminjaman tersedia di FAQ berikut.</p></div></section>
       <section className="help-faq" id="faq">
         <h2><FileQuestion size={18} />Pertanyaan umum</h2>
-        {faq.map(([question, answer]) => <details key={question}><summary><span>{question}</span><ChevronDown size={17} /></summary><div className="faq-answer"><p>{answer}</p></div></details>)}
+        {faq.map(([question, answer]) => (
+          <AccordionItem
+            className="help-faq__item"
+            contentClassName="faq-answer-body"
+            icon={<ChevronDown size={17} />}
+            key={question}
+            title={question}
+            triggerClassName="help-faq__trigger"
+          >
+            <p>{answer}</p>
+          </AccordionItem>
+        ))}
       </section>
       <section className="help-contact"><h2>Hubungi Kami</h2><p>Hubungi unit Logistik Kampus melalui saluran resmi kampus bila mengalami kendala.</p><Badge tone="neutral">Layanan Kampus</Badge></section>
     </div>

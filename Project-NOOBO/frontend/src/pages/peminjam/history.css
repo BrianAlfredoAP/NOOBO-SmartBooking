@@ -26,17 +26,50 @@
   color: inherit;
   background: white;
   border: 1px solid #d4dbe3;
+  transition:
+    border-color var(--motion-duration-fast, 200ms) var(--motion-ease-out, ease-out),
+    box-shadow var(--motion-duration-fast, 200ms) var(--motion-ease-out, ease-out),
+    background-color var(--motion-duration-fast, 200ms) var(--motion-ease-out, ease-out);
 }
-.archive-panel button { cursor: pointer; font-weight: 600; }
+.archive-panel button {
+  cursor: pointer;
+  font-weight: 600;
+  transform: scale(1);
+  transition:
+    transform var(--motion-duration-base, 240ms) var(--motion-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    border-color var(--motion-duration-fast, 200ms) var(--motion-ease-out, ease-out),
+    box-shadow var(--motion-duration-fast, 200ms) var(--motion-ease-out, ease-out),
+    background-color var(--motion-duration-fast, 200ms) var(--motion-ease-out, ease-out);
+}
 .archive-panel .archive-apply { background: #233144; color: white; border-color: transparent; }
 .archive-panel button:disabled { opacity: .45; cursor: default; }
 .archive-panel button:enabled:hover { border-color: #233144; box-shadow: 0 1px 4px #23314426; }
+.archive-panel button:enabled:active {
+  transform: scale(var(--motion-press-scale, 0.96));
+  transition-duration: 100ms, var(--motion-duration-fast, 200ms), var(--motion-duration-fast, 200ms), var(--motion-duration-fast, 200ms);
+  transition-timing-function: var(--motion-ease-out, ease-out);
+}
 
 .archive-panel table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
 .archive-panel :is(th, td) { border-block: 1px solid #e7ebef; padding: 16px 12px; vertical-align: top; overflow-wrap: anywhere; text-align: left; }
 .archive-panel thead th { background: #f6f8fa; color: #526173; font-size: 12px;  }
 .archive-panel tbody th { font-size: 14px; }
+.archive-panel tbody tr {
+  transition: background-color var(--motion-duration-fast, 200ms) var(--motion-ease-out, ease-out);
+  animation: motion-stagger-in var(--motion-duration-base, 240ms) var(--motion-ease-out, ease-out) calc(var(--stagger-i, 0) * var(--motion-stagger, 50ms)) backwards;
+}
+.archive-panel tbody tr:nth-child(1) { --stagger-i: 0; }
+.archive-panel tbody tr:nth-child(2) { --stagger-i: 1; }
+.archive-panel tbody tr:nth-child(3) { --stagger-i: 2; }
+.archive-panel tbody tr:nth-child(4) { --stagger-i: 3; }
+.archive-panel tbody tr:nth-child(5) { --stagger-i: 4; }
+.archive-panel tbody tr:nth-child(6) { --stagger-i: 5; }
+.archive-panel tbody tr:nth-child(n+7) { --stagger-i: 6; }
 .archive-panel tbody tr:hover { background: #fafbfc; }
+@media (prefers-reduced-motion: reduce) {
+  .archive-panel tbody tr { animation: none !important; }
+  .archive-panel button:enabled:active { transform: none; }
+}
 .archive-panel small { display: block; margin-top: 5px; font-weight: 400; color: #647184; }
 .archive-panel td > span:not(.ui-badge) { background: #eef1f5; padding: 6px 10px; font-size: 12px; border-radius: 20px; display: inline-block; text-align: center; }
 .archive-panel td > .ui-badge { width: fit-content; margin-bottom: 10px; }
