@@ -74,6 +74,23 @@
   --text-h3: 20px;
   --text-h2: 24px;
   --text-h1: 30px;
+
+  /* Motion design tokens */
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --motion-duration-fast: 200ms;
+  --motion-duration-base: 240ms;
+  --motion-duration-overlay: 280ms;
+  --motion-stagger: 50ms;
+  --motion-press-scale: 0.96;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --motion-ease-spring: linear(
+      0, 0.012, 0.048 2.4%, 0.19 5.8%, 0.61 13.4%, 0.875 19.6%, 0.985 24.8%,
+      1.036 30.2%, 1.048 35.4%, 1.038 41.8%, 1.014 51.6%, 0.998 64.2%, 0.996 76%, 1
+    );
+  }
 }
 html:has(.app-shell--logistik) { scrollbar-gutter:stable; }
 
@@ -723,7 +740,6 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
 
 .auth-submit:active:not(:disabled) {
   background: var(--noobo-navy);
-  transform: translateY(1px);
 }
 
 .auth-feedback,
@@ -887,7 +903,18 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
   border-radius: var(--radius-md);
   cursor: pointer;
   font-weight: 600;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.ui-button:active:not(:disabled) {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: 100ms, var(--motion-duration-fast), var(--motion-duration-fast), var(--motion-duration-fast), var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-out);
 }
 
 .ui-button__loading-dots { display:inline-flex; align-items:center; gap:3px; }
@@ -948,7 +975,10 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
   background-color: white;
   color: var(--noobo-text);
   font-size: 14px;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out),
+    background-color var(--motion-duration-fast) var(--motion-ease-out);
 }
 
 .form-control::placeholder {
@@ -981,6 +1011,11 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
   color: var(--noobo-muted);
   pointer-events: none;
   transform: translateY(-50%);
+  transition: color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.select-wrap:focus-within .select-wrap__icon {
+  color: var(--noobo-blue);
 }
 
 .form-field__message {
@@ -988,6 +1023,10 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
   color: var(--noobo-muted);
   font-size: 12px;
   line-height: 1.45;
+}
+
+.form-field__message--error {
+  animation: field-message-in var(--motion-duration-fast) var(--motion-ease-out) backwards;
 }
 
 .ui-badge {
@@ -999,6 +1038,10 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
   font-size: 11px;
   font-weight: 600;
   line-height: 1.3;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out);
 }
 
 .ui-badge--neutral { background: #edf0f4; color: #526174; }
@@ -1472,8 +1515,12 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
   flex-direction:column;
   overflow:hidden;
   transform:translateX(-50%);
+  transform-origin:center bottom;
   border-radius:24px 24px 0 0;
-  animation:logistik-return-sheet-rise .38s cubic-bezier(.22,.61,.36,1) both;
+  animation:logistik-return-sheet-rise var(--motion-duration-overlay) var(--motion-ease-out) both;
+}
+.ui-modal.request-detail-modal[data-state="closing"] {
+  animation:logistik-return-sheet-fall var(--motion-duration-fast) var(--motion-ease-out) both;
 }
 .request-detail-modal .ui-modal__header { position:relative; min-height:56px; flex:0 0 auto; justify-content:center; padding:0 54px; }
 .request-detail-modal .ui-modal__title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -1493,6 +1540,7 @@ body:has(.auth-page) { overscroll-behavior-y: none; }
   color:#26364b;
 }
 .request-detail-modal .ui-modal__close:hover:not(:disabled) { background:#f0f4f8; }
+.request-detail-modal .ui-modal__close:active:not(:disabled) { transform:translateY(-50%) scale(var(--motion-press-scale)); }
 .request-detail-modal .ui-modal__close svg { width:23px; height:23px; }
 .request-detail-modal .ui-modal__content { min-height:0; flex:1; overflow-y:auto; overscroll-behavior:contain; padding:14px 16px calc(24px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion:reduce) {
@@ -1896,12 +1944,14 @@ button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 
 /* Shared progress indicator for the Peminjam FSK and multi-step Logistik editors. */
 .stage-progress { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; width:100%; margin:0; padding:2px 0 0; list-style:none; }
-.stage-progress li { position:relative; z-index:0; display:grid; min-width:0; justify-items:center; gap:6px; color:var(--noobo-muted); text-align:center; }
-.stage-progress li::after { position:absolute; z-index:-1; top:15px; left:calc(50% + 15px); right:calc(-50% + 15px); height:2px; background:var(--noobo-border); content:""; }
+.stage-progress li { position:relative; z-index:0; display:grid; min-width:0; justify-items:center; gap:6px; color:var(--noobo-muted); text-align:center; transition:color var(--motion-duration-base) var(--motion-ease-out); }
+.stage-progress li::after { position:absolute; z-index:-1; top:15px; left:calc(50% + 15px); right:calc(-50% + 15px); height:2px; background:var(--noobo-border); content:""; transition:background-color 260ms var(--motion-ease-out); }
 .stage-progress li.is-complete::after { background:var(--noobo-blue); }
 .stage-progress li:last-child::after { display:none; }
-.stage-progress__marker { display:grid; width:30px; height:30px; place-items:center; border:1px solid var(--noobo-border); border-radius:50%; background:#f1f3f5; color:var(--noobo-muted); font-size:10px; font-weight:700; }
+.stage-progress__marker { display:grid; width:30px; height:30px; place-items:center; border:1px solid var(--noobo-border); border-radius:50%; background:#f1f3f5; color:var(--noobo-muted); font-size:10px; font-weight:700; transition:background-color var(--motion-duration-base) var(--motion-ease-out),border-color var(--motion-duration-base) var(--motion-ease-out),color var(--motion-duration-base) var(--motion-ease-out),transform var(--motion-duration-base) var(--motion-ease-spring),box-shadow var(--motion-duration-base) var(--motion-ease-out); }
+.stage-progress li.is-current .stage-progress__marker { transform:scale(1.06); box-shadow:0 0 0 4px rgb(21 61 112 / 12%); }
 .stage-progress li.is-current .stage-progress__marker,.stage-progress li.is-complete .stage-progress__marker { border-color:var(--noobo-navy); background:var(--noobo-navy); color:var(--noobo-white); }
+.stage-progress li.is-complete .stage-progress__marker svg { animation:badge-pop-in var(--motion-duration-base) var(--motion-ease-spring) backwards; }
 .stage-progress li small { max-width:100%; color:inherit; font-size:9px; line-height:1.3; }
 .stage-progress li.is-current { color:var(--noobo-navy); }
 
@@ -2023,14 +2073,20 @@ button.profile-menu-card { width: 100%; text-align: left; cursor: pointer; }
 .logistik-filter-dropdown { position:relative; z-index:1; display:grid; min-width:0; gap:5px; }
 .logistik-filter-dropdown:has(.logistik-filter-dropdown__trigger.is-open) { z-index:10; }
 .logistik-filter-dropdown__label { color:var(--noobo-muted); font-size:11px; font-weight:600; }
-.logistik-filter-dropdown__trigger { display:flex; width:100%; min-height:40px; align-items:center; justify-content:space-between; gap:10px; padding:0 12px; border:1px solid var(--noobo-border); border-radius:8px; background:#fff; color:var(--noobo-text); font-size:12px; text-align:left; cursor:pointer; transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease; }
+.logistik-filter-dropdown__trigger { display:flex; width:100%; min-height:40px; align-items:center; justify-content:space-between; gap:10px; padding:0 12px; border:1px solid var(--noobo-border); border-radius:8px; background:#fff; color:var(--noobo-text); font-size:12px; text-align:left; cursor:pointer; transform:scale(1); transition:transform var(--motion-duration-base) var(--motion-ease-spring),border-color var(--motion-duration-fast) var(--motion-ease-out),box-shadow var(--motion-duration-fast) var(--motion-ease-out),background-color var(--motion-duration-fast) var(--motion-ease-out); }
 .logistik-filter-dropdown__trigger:hover { border-color:#b8c8d9; background:#fcfdff; }
+.logistik-filter-dropdown__trigger:active:not(:disabled) { transform:scale(var(--motion-press-scale)); transition-duration:100ms,var(--motion-duration-fast),var(--motion-duration-fast),var(--motion-duration-fast); transition-timing-function:var(--motion-ease-out); }
 .logistik-filter-dropdown__trigger.is-open,.logistik-filter-dropdown__trigger:focus-visible { border-color:#9db6d1; outline:0; box-shadow:0 0 0 3px rgb(49 95 141 / 12%); }
 .logistik-filter-dropdown__trigger > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.logistik-filter-dropdown__trigger > svg { flex:0 0 auto; color:#66788d; transition:transform .16s ease; }
+.logistik-filter-dropdown__trigger > svg { flex:0 0 auto; color:#66788d; transition:transform 220ms var(--motion-ease-out),color var(--motion-duration-fast) var(--motion-ease-out); }
 .logistik-filter-dropdown__trigger > svg.is-open { transform:rotate(180deg); }
-.logistik-filter-dropdown__menu { position:absolute; z-index:10; top:calc(100% + 6px); right:0; left:0; display:grid; max-height:min(60vh,300px); overflow-y:auto; padding:5px; border:1px solid #dce4ec; border-radius:10px; background:#fff; box-shadow:0 12px 28px rgb(22 42 65 / 16%); }
-.logistik-filter-dropdown__option { display:flex; min-height:38px; align-items:center; justify-content:space-between; gap:12px; padding:0 10px; border:0; border-radius:6px; background:#fff; color:#334155; font-family:inherit; font-size:12px; font-weight:550; text-align:left; cursor:pointer; }
+.logistik-filter-dropdown__menu { position:absolute; z-index:10; top:calc(100% + 6px); right:0; left:0; display:grid; max-height:min(60vh,300px); overflow-y:auto; padding:5px; border:1px solid #dce4ec; border-radius:10px; background:#fff; box-shadow:0 12px 28px rgb(22 42 65 / 16%); transform-origin:top center; }
+.logistik-filter-dropdown__menu[data-state="open"] { animation:dropdown-menu-in 220ms var(--motion-ease-out) both; }
+.logistik-filter-dropdown__menu[data-state="closing"] { pointer-events:none; animation:dropdown-menu-out 180ms var(--motion-ease-out) both; }
+.logistik-filter-dropdown__option { display:flex; min-height:38px; align-items:center; justify-content:space-between; gap:12px; padding:0 10px; border:0; border-radius:6px; background:#fff; color:#334155; font-family:inherit; font-size:12px; font-weight:550; text-align:left; cursor:pointer; transform:scale(1); transition:transform var(--motion-duration-base) var(--motion-ease-spring),background-color var(--motion-duration-fast) var(--motion-ease-out),color var(--motion-duration-fast) var(--motion-ease-out); }
+.logistik-filter-dropdown__option:active:not(:disabled) { transform:scale(var(--motion-press-scale)); transition-duration:100ms,var(--motion-duration-fast),var(--motion-duration-fast); transition-timing-function:var(--motion-ease-out); }
+.logistik-filter-dropdown__menu[data-state="open"] .logistik-filter-dropdown__option { animation:motion-stagger-in var(--motion-duration-fast) var(--motion-ease-out) calc(var(--stagger-i, 0) * var(--motion-stagger)) backwards; }
+.logistik-filter-dropdown__option.is-selected > svg { animation:badge-pop-in var(--motion-duration-base) var(--motion-ease-spring) backwards; }
 .logistik-filter-dropdown__option:hover,.logistik-filter-dropdown__option:focus-visible { outline:0; background:#f3f6f9; }
 .logistik-filter-dropdown__option.is-selected { background:var(--noobo-navy); color:#fff; }
 .logistik-filter-dropdown__option > svg { flex:0 0 auto; }
@@ -2574,14 +2630,18 @@ html:has(.app-shell--logistik .logistik-home),body:has(.app-shell--logistik .log
 .app-shell--logistik .logistik-main--no-bottom-nav:has(.logistik-add-button) { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
 .app-shell--logistik .logistik-main--no-bottom-nav .logistik-add-button { position:fixed; z-index:12; bottom:calc(12px + env(safe-area-inset-bottom)); left:50%; width:min(calc(100vw - 36px),404px); transform:translateX(-50%); }
 .app-shell--logistik:has(.logistik-return-sheet-overlay) .peminjam-bottom-nav { z-index:42; }
-.logistik-return-sheet-overlay { position:fixed; z-index:35; inset:0; overflow:hidden; touch-action:none; }
-.logistik-return-sheet-underlay { position:absolute; inset:0; overflow:hidden; padding:88px 18px 0; pointer-events:none; }
+.logistik-return-sheet-overlay { position:fixed; z-index:35; inset:0; width:min(100vw,440px); margin-inline:auto; overflow:hidden; touch-action:none; }
+.logistik-return-sheet-underlay { position:absolute; z-index:0; inset:0; isolation:isolate; overflow:hidden; padding:88px 18px 0; pointer-events:none; }
 .logistik-return-sheet-underlay > .logistik-page { margin-top:calc(-1 * var(--underlay-scroll-y,0px)); padding-bottom:calc(90px + env(safe-area-inset-bottom)); }
-.logistik-return-sheet-backdrop { position:absolute; inset:0; width:100%; height:100%; padding:0; border:0; background:rgb(12 24 40 / 48%); touch-action:none; }
-.logistik-return-sheet { position:absolute; z-index:1; top:20%; bottom:0; left:50%; display:flex; width:min(100%,440px); flex-direction:column; overflow:hidden; transform:translateX(-50%); border-radius:24px 24px 0 0; background:#f5f7fa; box-shadow:0 -12px 34px rgb(12 28 48 / 18%); animation:logistik-return-sheet-rise .38s cubic-bezier(.22,.61,.36,1) both; }
+.logistik-return-sheet-backdrop { position:absolute; z-index:1; inset:0; width:100%; height:100%; padding:0; border:0; background:rgb(12 24 40 / 48%); touch-action:none; animation:modal-backdrop-in 220ms var(--motion-ease-out) both; }
+.logistik-return-sheet-backdrop[data-state="closing"] { pointer-events:none; animation:modal-backdrop-out var(--motion-duration-fast) var(--motion-ease-out) both; }
+.logistik-return-sheet { position:absolute; z-index:2; top:20%; bottom:0; left:50%; display:flex; width:min(100%,440px); flex-direction:column; overflow:hidden; transform:translateX(-50%); border-radius:24px 24px 0 0; background:#f5f7fa; box-shadow:0 -12px 34px rgb(12 28 48 / 18%); animation:logistik-return-sheet-rise var(--motion-duration-overlay) var(--motion-ease-out) both; }
+.logistik-return-sheet[data-state="closing"] { pointer-events:none; animation:logistik-return-sheet-fall var(--motion-duration-fast) var(--motion-ease-out) both; }
+.logistik-return-sheet-overlay > .modal-backdrop { z-index:45; }
 .logistik-return-sheet__header { position:relative; z-index:1; display:flex; min-height:56px; flex:0 0 auto; align-items:center; justify-content:center; padding:0 54px; border-bottom:1px solid #e3e8ef; background:#fff; }
 .logistik-return-sheet__header h1 { max-width:100%; margin:0; overflow:hidden; color:var(--noobo-text); font-size:15px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
 .logistik-return-sheet__close { position:absolute; top:50%; right:14px; display:grid; width:38px; height:38px; place-items:center; transform:translateY(-50%); border:0; border-radius:50%; background:transparent; color:#26364b; }
+.app-shell--logistik .logistik-return-sheet__close:active:not(:disabled) { transform:translateY(-50%) scale(var(--motion-press-scale)); }
 .logistik-return-sheet__content { min-height:0; flex:1; overflow-y:auto; overscroll-behavior:contain; padding:14px 16px calc(76px + env(safe-area-inset-bottom)); scrollbar-width:thin; touch-action:pan-y; }
 .logistik-return-sheet__content .logistik-inspection-page { gap:14px; }
 .logistik-return-sheet__footer { display:grid; padding:12px 0 8px; }
@@ -2681,11 +2741,11 @@ html:has(.app-shell--logistik .logistik-home),body:has(.app-shell--logistik .log
 .app-shell--logistik .logistik-data-home .logistik-data-option > .logistik-chevron { color:#68778b; }
 .app-shell--logistik .logistik-data-home .logistik-data-option:hover { border-color:#c8d7e8; background:#fcfdff; }
 .app-shell--logistik .logistik-data-home .logistik-data-option:active { transform:scale(.99); }
-.app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link) { transition:transform .2s cubic-bezier(.2,.75,.25,1),background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease; }
-.app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link):active { transform:scale(.985); }
-.app-shell--logistik .logistik-main--no-bottom-nav .logistik-add-button:active { transform:translateX(-50%) scale(.985); }
-.app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link) svg { transform-origin:center; transition:transform .2s cubic-bezier(.2,.75,.25,1),color .18s ease; }
-.app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link):active svg { transform:scale(.9); }
+.app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link) { transition:transform var(--motion-duration-base) var(--motion-ease-spring),background-color var(--motion-duration-fast) var(--motion-ease-out),border-color var(--motion-duration-fast) var(--motion-ease-out),color var(--motion-duration-fast) var(--motion-ease-out),box-shadow var(--motion-duration-fast) var(--motion-ease-out); }
+.app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link):active:not(:disabled) { transform:scale(var(--motion-press-scale)); transition-duration:100ms,var(--motion-duration-fast),var(--motion-duration-fast),var(--motion-duration-fast),var(--motion-duration-fast); transition-timing-function:var(--motion-ease-out); }
+.app-shell--logistik .logistik-main--no-bottom-nav .logistik-add-button:active:not(:disabled) { transform:translateX(-50%) scale(var(--motion-press-scale)); }
+.app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link):not(.logistik-filter-dropdown__trigger) svg { transform-origin:center; transition:transform var(--motion-duration-base) var(--motion-ease-spring),color var(--motion-duration-fast) var(--motion-ease-out); }
+.app-shell--logistik :is(a,button):not(.peminjam-bottom-nav__link):not(.logistik-filter-dropdown__trigger):active:not(:disabled) svg { transform:scale(.92); }
 :root:not(:has(.app-shell--logistik))::view-transition-old(root) { animation:none !important; }
 :root:not(:has(.app-shell--logistik))::view-transition-new(root) { animation:logistik-page-slide-in .34s cubic-bezier(.22,.61,.36,1) both; }
 @keyframes logistik-page-slide-in { from { transform:translateX(100%); } to { transform:translateX(0); } }
@@ -2781,4 +2841,532 @@ body:has(.app-shell--logistik),
 @media (prefers-reduced-motion:reduce) {
   .logistik-header,.logistik-header .brand__logo,.pull-refresh-indicator { transition:none; }
   .pull-refresh-indicator.is-refreshing .pull-refresh-spinner { animation-duration:1.5s; }
+}
+
+/* ==========================================================================
+   Motion System — 2.A Core UI Primitives
+   01 Easing: ease-out | 02 Stagger: 50ms | 03 Press: 0.96 + spring
+   04 Durasi: 200-300ms | 05 Origin: dari tombol
+   ========================================================================== */
+
+@keyframes modal-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes modal-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--modal-from-x, 0px), var(--modal-from-y, 14px), 0) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes modal-pop-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--modal-from-x, 0px), var(--modal-from-y, 10px), 0) scale(0.94);
+  }
+}
+
+@keyframes logistik-return-sheet-fall {
+  from { transform: translate(-50%, 0); opacity: 1; }
+  to { transform: translate(-50%, 100%); opacity: 0.92; }
+}
+
+@keyframes dropdown-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes dropdown-menu-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-5px) scaleY(0.95);
+  }
+}
+
+@keyframes motion-stagger-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes motion-content-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes field-message-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes badge-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Modal origin & backdrop animations */
+.modal-backdrop[data-state="open"] {
+  animation: modal-backdrop-in 220ms var(--motion-ease-out) both;
+}
+
+.modal-backdrop[data-state="closing"] {
+  pointer-events: none;
+  animation: modal-backdrop-out var(--motion-duration-fast) var(--motion-ease-out) both;
+}
+
+.ui-modal:not(.request-detail-modal) {
+  transform-origin: var(--modal-origin-x, 50%) var(--modal-origin-y, 50%);
+  will-change: transform, opacity;
+}
+
+.ui-modal:not(.request-detail-modal)[data-state="open"] {
+  animation: modal-pop-in 260ms var(--motion-ease-out) both;
+}
+
+.ui-modal:not(.request-detail-modal)[data-state="closing"] {
+  animation: modal-pop-out var(--motion-duration-fast) var(--motion-ease-out) both;
+}
+
+/* Unified Button-like CTA & Interactive Card Press (0.96 + spring, 200-240ms ease-out) */
+:is(
+  .dashboard-apply-button,
+  .profile-logout,
+  .document-view-link:not(.is-disabled),
+  .workspace-record,
+  .dashboard-latest-card,
+  .upcoming-card,
+  .recommendation-room,
+  .profile-menu-card,
+  .logistik-schedule-card,
+  .logistik-activity-card,
+  .logistik-list-row,
+  .logistik-request-card,
+  .logistik-data-option,
+  .logistik-home .logistik-metrics > a,
+  .activity-row,
+  .notification-card
+) {
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+:is(
+  .dashboard-apply-button,
+  .profile-logout,
+  .document-view-link:not(.is-disabled),
+  .workspace-record,
+  .dashboard-latest-card,
+  .upcoming-card,
+  .recommendation-room,
+  .profile-menu-card,
+  .logistik-schedule-card,
+  .logistik-activity-card,
+  .logistik-list-row,
+  .logistik-request-card,
+  .logistik-data-option,
+  .logistik-home .logistik-metrics > a,
+  .activity-row,
+  .notification-card
+):active:not(:disabled) {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: 100ms, var(--motion-duration-fast), var(--motion-duration-fast), var(--motion-duration-fast), var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+/* Override older 0.99/0.985 logistik press rules so scale(0.96) applies uniformly */
+.app-shell--logistik .logistik-page:not(.logistik-home) .logistik-request-card:active,
+.app-shell--logistik .logistik-page:not(.logistik-home) .logistik-list-row:active,
+.app-shell--logistik .workflow-page.logistik-profile-page .profile-menu-card:active,
+.app-shell--logistik .logistik-data-home .logistik-data-option:active {
+  transform: scale(var(--motion-press-scale));
+}
+
+/* Recommendation selection check pop-in */
+.recommendation-room__check {
+  animation: badge-pop-in var(--motion-duration-base) var(--motion-ease-spring) backwards;
+}
+
+/* Notification counter badges pop-in */
+:is(.dashboard-notification__count, .logistik-nav-badge, .logistik-home-notification > span) {
+  animation: badge-pop-in var(--motion-duration-base) var(--motion-ease-spring) backwards;
+}
+
+/* Staggered 50ms Card & List Entrance */
+:is(
+  .status-list,
+  .dashboard-latest-list,
+  .document-list,
+  .recommendation-options,
+  .profile-menu,
+  .logistik-activity-grid,
+  .logistik-home-list,
+  .logistik-list,
+  .logistik-data-options,
+  .notification-list
+) > :not(h2) {
+  animation: motion-stagger-in var(--motion-duration-base) var(--motion-ease-out) calc(var(--stagger-i, 0) * var(--motion-stagger)) backwards;
+}
+
+:is(
+  .status-list,
+  .dashboard-latest-list,
+  .document-list,
+  .recommendation-options,
+  .profile-menu,
+  .logistik-activity-grid,
+  .logistik-home-list,
+  .logistik-list,
+  .logistik-data-options,
+  .notification-list
+) > :nth-child(1) { --stagger-i: 0; }
+:is(
+  .status-list,
+  .dashboard-latest-list,
+  .document-list,
+  .recommendation-options,
+  .profile-menu,
+  .logistik-activity-grid,
+  .logistik-home-list,
+  .logistik-list,
+  .logistik-data-options,
+  .notification-list
+) > :nth-child(2) { --stagger-i: 1; }
+:is(
+  .status-list,
+  .dashboard-latest-list,
+  .document-list,
+  .recommendation-options,
+  .profile-menu,
+  .logistik-activity-grid,
+  .logistik-home-list,
+  .logistik-list,
+  .logistik-data-options,
+  .notification-list
+) > :nth-child(3) { --stagger-i: 2; }
+:is(
+  .status-list,
+  .dashboard-latest-list,
+  .document-list,
+  .recommendation-options,
+  .profile-menu,
+  .logistik-activity-grid,
+  .logistik-home-list,
+  .logistik-list,
+  .logistik-data-options,
+  .notification-list
+) > :nth-child(4) { --stagger-i: 3; }
+:is(
+  .status-list,
+  .dashboard-latest-list,
+  .document-list,
+  .recommendation-options,
+  .profile-menu,
+  .logistik-activity-grid,
+  .logistik-home-list,
+  .logistik-list,
+  .logistik-data-options,
+  .notification-list
+) > :nth-child(5) { --stagger-i: 4; }
+:is(
+  .status-list,
+  .dashboard-latest-list,
+  .document-list,
+  .recommendation-options,
+  .profile-menu,
+  .logistik-activity-grid,
+  .logistik-home-list,
+  .logistik-list,
+  .logistik-data-options,
+  .notification-list
+) > :nth-child(6) { --stagger-i: 5; }
+:is(
+  .status-list,
+  .dashboard-latest-list,
+  .document-list,
+  .recommendation-options,
+  .profile-menu,
+  .logistik-activity-grid,
+  .logistik-home-list,
+  .logistik-list,
+  .logistik-data-options,
+  .notification-list
+) > :nth-child(n+7) { --stagger-i: 6; }
+
+/* Resource editor step transitions & photo preview/upload loading */
+@keyframes editor-step-forward {
+  from {
+    opacity: 0;
+    translate: 18px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes editor-step-backward {
+  from {
+    opacity: 0;
+    translate: -18px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes photo-upload-bar-slide {
+  0% { transform: translateX(-100%); }
+  60% { transform: translateX(130%); }
+  100% { transform: translateX(260%); }
+}
+
+.logistik-editor__step {
+  display: grid;
+  gap: 12px;
+}
+
+.logistik-editor__step[data-dir="forward"] {
+  animation: editor-step-forward var(--motion-duration-base) var(--motion-ease-out) backwards;
+}
+
+.logistik-editor__step[data-dir="backward"] {
+  animation: editor-step-backward var(--motion-duration-base) var(--motion-ease-out) backwards;
+}
+
+.logistik-editor__step[data-dir="forward"] > *,
+.logistik-editor__step[data-dir="backward"] > * {
+  animation: motion-stagger-in var(--motion-duration-fast) var(--motion-ease-out) calc(var(--stagger-i, 0) * var(--motion-stagger)) backwards;
+}
+
+.logistik-editor__step > :nth-child(1) { --stagger-i: 0; }
+.logistik-editor__step > :nth-child(2) { --stagger-i: 1; }
+.logistik-editor__step > :nth-child(3) { --stagger-i: 2; }
+.logistik-editor__step > :nth-child(4) { --stagger-i: 3; }
+.logistik-editor__step > :nth-child(5) { --stagger-i: 4; }
+.logistik-editor__step > :nth-child(n+6) { --stagger-i: 5; }
+
+.logistik-photo-upload {
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.logistik-photo-upload:hover {
+  border-color: #9db6d1;
+  background: var(--noobo-light);
+}
+
+.logistik-photo-upload:active {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: 100ms, var(--motion-duration-fast), var(--motion-duration-fast), var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.logistik-photo-upload.is-loading {
+  border-color: #9db6d1;
+  background: var(--noobo-light);
+}
+
+.logistik-photo-preview-wrap {
+  position: relative;
+  min-height: 112px;
+  overflow: hidden;
+  border: 1px solid var(--noobo-border);
+  border-radius: 10px;
+  background: linear-gradient(100deg, #edf1f6 25%, #f7f9fc 45%, #edf1f6 65%);
+  background-size: 220% 100%;
+  animation: motion-stagger-in var(--motion-duration-base) var(--motion-ease-out) backwards;
+}
+
+.logistik-photo-preview-wrap--confirm {
+  margin-bottom: 10px;
+}
+
+.logistik-photo-preview-wrap.is-loading {
+  animation: loan-skeleton-shimmer 1.2s ease-in-out infinite;
+}
+
+.logistik-photo-preview {
+  display: block;
+  width: 100%;
+  max-height: 150px;
+  object-fit: cover;
+  border-radius: 9px;
+  transition: opacity var(--motion-duration-base) var(--motion-ease-out), transform var(--motion-duration-base) var(--motion-ease-out), filter var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.logistik-photo-preview.is-loading {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+.logistik-photo-preview.is-ready {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.logistik-photo-preview-wrap.is-uploading .logistik-photo-preview {
+  filter: brightness(0.62) blur(1px);
+}
+
+.logistik-photo-loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  padding: 12px;
+  background: rgb(21 61 112 / 54%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  backdrop-filter: blur(2px);
+  animation: modal-backdrop-in var(--motion-duration-fast) var(--motion-ease-out) both;
+}
+
+.logistik-photo-spinner {
+  animation: notification-spin 0.8s linear infinite;
+}
+
+.logistik-photo-upload-bar {
+  position: relative;
+  display: block;
+  width: min(76%, 180px);
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 28%);
+}
+
+.logistik-photo-upload-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  border-radius: 999px;
+  background: #fff;
+  animation: photo-upload-bar-slide 1.1s var(--motion-ease-out) infinite;
+}
+
+/* Smooth skeleton-to-content crossfade */
+.borrower-dashboard,
+.workflow-page,
+.logistik-page {
+  animation: motion-content-in 220ms var(--motion-ease-out) backwards;
+}
+
+/* Do not re-trigger entrance fade on background underlay inside sheet overlay */
+.logistik-return-sheet-underlay .logistik-page,
+.logistik-return-sheet-underlay .logistik-list > * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop[data-state],
+  .ui-modal[data-state],
+  .logistik-return-sheet-backdrop,
+  .logistik-return-sheet,
+  .logistik-editor__step,
+  .logistik-editor__step > *,
+  .logistik-photo-preview-wrap,
+  .logistik-photo-loading-overlay,
+  .stage-progress li.is-complete .stage-progress__marker svg,
+  .logistik-filter-dropdown__menu[data-state],
+  .logistik-filter-dropdown__option,
+  .logistik-filter-dropdown__option.is-selected > svg,
+  .form-field__message--error,
+  .recommendation-room__check,
+  .dashboard-notification__count,
+  .logistik-nav-badge,
+  .logistik-home-notification > span,
+  .borrower-dashboard,
+  .workflow-page,
+  .logistik-page,
+  :is(
+    .status-list,
+    .dashboard-latest-list,
+    .document-list,
+    .recommendation-options,
+    .profile-menu,
+    .logistik-activity-grid,
+    .logistik-home-list,
+    .logistik-list,
+    .logistik-data-options,
+    .notification-list
+  ) > :not(h2) {
+    animation: none !important;
+  }
+
+  .ui-button:active:not(:disabled),
+  .logistik-filter-dropdown__trigger:active:not(:disabled),
+  .logistik-filter-dropdown__option:active:not(:disabled),
+  :is(
+    .dashboard-apply-button,
+    .profile-logout,
+    .document-view-link:not(.is-disabled),
+    .workspace-record,
+    .dashboard-latest-card,
+    .upcoming-card,
+    .recommendation-room,
+    .profile-menu-card,
+    .logistik-schedule-card,
+    .logistik-activity-card,
+    .logistik-list-row,
+    .logistik-request-card,
+    .logistik-data-option,
+    .logistik-home .logistik-metrics > a,
+    .activity-row,
+    .notification-card
+  ):active:not(:disabled) {
+    transform: none;
+  }
 }

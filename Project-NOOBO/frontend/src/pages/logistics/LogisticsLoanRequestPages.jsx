@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Building2, CheckCircle2, FileText, Search, ShieldCheck, X, XCircle } from 'lucide-react'
 import LineChevron from '../../components/ui/LineChevron.jsx'
 import { useLocation, useNavigate, useParams } from 'react-router'
@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import FilterDropdown from '../../components/ui/FilterDropdown.jsx'
+import { prefersReducedMotion } from '../../components/ui/motion-origin.js'
 import SbpDocument from '../../components/documents/SbpDocument.jsx'
 import { formatTimeRange } from '../../utils/time-format.js'
 import { isAwaitingLogistics } from '../../utils/logistik-workflow.js'
@@ -89,6 +90,10 @@ export function RequestDetail({ ctx, requestId = null, onClose = null }) {
   const [actionFeedback, setActionFeedback] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [publishOpen, setPublishOpen] = useState(false)
+  const [closing, setClosing] = useState(false)
+  const closeTimerRef = useRef(null)
+
+  useEffect(() => () => window.clearTimeout(closeTimerRef.current), [])
 
   const loadDetail = async () => {
     setLoading(true)
@@ -122,11 +127,20 @@ export function RequestDetail({ ctx, requestId = null, onClose = null }) {
   if (!item) return <div className="logistik-page"><Card><h2>Pengajuan tidak ditemukan</h2></Card></div>
 
   const closeDetail = () => {
-    if (onClose) {
-      onClose()
+    if (closing) return
+    const finish = () => {
+      if (onClose) {
+        onClose()
+        return
+      }
+      navigate(location.state?.from || '/logistik/pengajuan', { viewTransition: false })
+    }
+    if (prefersReducedMotion()) {
+      finish()
       return
     }
-    navigate(location.state?.from || '/logistik/pengajuan', { viewTransition: false })
+    setClosing(true)
+    closeTimerRef.current = window.setTimeout(finish, 200)
   }
 
   const awaitingLogistics = item.status_code === 'WAITING_LOGISTIK' || item.status_code === 'REVISION_LOGISTIK'
@@ -174,11 +188,13 @@ export function RequestDetail({ ctx, requestId = null, onClose = null }) {
     }
   }
 
+  const sheetState = closing ? 'closing' : 'open'
+
   return (
-    <div className="logistik-return-sheet-overlay">
+    <div className="logistik-return-sheet-overlay" data-state={sheetState}>
       {!onClose && <div aria-hidden="true" className="logistik-return-sheet-underlay"><RequestList ctx={ctx} /></div>}
-      <button aria-label="Tutup detail pengajuan" className="logistik-return-sheet-backdrop" onClick={closeDetail} onWheel={(event) => event.preventDefault()} type="button" />
-      <section aria-label="Detail pengajuan" aria-modal="true" className="logistik-return-sheet" role="dialog">
+      <button aria-label="Tutup detail pengajuan" className="logistik-return-sheet-backdrop" data-state={sheetState} onClick={closeDetail} onWheel={(event) => event.preventDefault()} type="button" />
+      <section aria-label="Detail pengajuan" aria-modal="true" className="logistik-return-sheet" data-state={sheetState} role="dialog">
         <header className="logistik-return-sheet__header">
           <h1>Detail Pengajuan</h1>
           <button aria-label="Tutup" className="logistik-return-sheet__close" onClick={closeDetail} type="button"><X size={23} /></button>
@@ -275,6 +291,9 @@ export function RequestDetail({ ctx, requestId = null, onClose = null }) {
         </Button>
       )}
 
+      </div>
+        </div>
+      </section>
       <Modal onClose={() => !submitting && setDecision('')} open={Boolean(decision)} title={decision === 'approve' ? 'Terima pengajuan?' : decision === 'reject' ? 'Tolak pengajuan?' : 'Minta perbaikan?'}>
         <p className="modal-copy">
           {decision === 'approve'
@@ -298,9 +317,6 @@ export function RequestDetail({ ctx, requestId = null, onClose = null }) {
           <Button loading={submitting} onClick={publishDocument}>Terbitkan SBP</Button>
         </div>
       </Modal>
-      </div>
-        </div>
-      </section>
       {item.sbpPublished && <div className="logistik-sbpg-print-source sbpg-print-page"><SbpDocument record={item} /></div>}
     </div>
   )

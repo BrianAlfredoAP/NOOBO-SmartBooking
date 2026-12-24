@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Building2, FileText, PackageCheck, Printer, Search, X } from 'lucide-react'
 import LineChevron from '../../components/ui/LineChevron.jsx'
 import { useLocation, useNavigate, useParams } from 'react-router'
@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import FilterDropdown from '../../components/ui/FilterDropdown.jsx'
+import { prefersReducedMotion } from '../../components/ui/motion-origin.js'
 import { apiGetLogisticsReturnDetail } from '../../api/client.js'
 import SbpgDocument from '../../components/documents/SbpgDocument.jsx'
 import SbpDocument from '../../components/documents/SbpDocument.jsx'
@@ -119,6 +120,10 @@ export function ReturnList({ ctx, detail = false, background = null, requestId =
   const [findingInputs, setFindingInputs] = useState({})
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [closing, setClosing] = useState(false)
+  const closeTimerRef = useRef(null)
+
+  useEffect(() => () => window.clearTimeout(closeTimerRef.current), [])
   const [filter, setFilter] = useState(() => {
     if (background?.filter) return background.filter
     const status = new URLSearchParams(location.search).get('status')
@@ -219,23 +224,33 @@ export function ReturnList({ ctx, detail = false, background = null, requestId =
     if (loading && !item) return <div className="logistik-page"><Card><p>Memuat data pemeriksaan…</p></Card></div>
     if (!item) return <div className="logistik-page"><Card><h2>Transaksi tidak ditemukan</h2></Card></div>
     const closeDetail = () => {
-      if (onClose) {
-        onClose()
+      if (closing) return
+      const finish = () => {
+        if (onClose) {
+          onClose()
+          return
+        }
+        navigate(location.state?.from || (location.pathname.startsWith('/logistik/pemeriksaan') ? '/logistik/pemeriksaan' : '/logistik/pengembalian'), { viewTransition: false })
+      }
+      if (prefersReducedMotion()) {
+        finish()
         return
       }
-      navigate(location.state?.from || (location.pathname.startsWith('/logistik/pemeriksaan') ? '/logistik/pemeriksaan' : '/logistik/pengembalian'), { viewTransition: false })
+      setClosing(true)
+      closeTimerRef.current = window.setTimeout(finish, 200)
     }
     const hasReport = Boolean(item.sbpg || item.returned || item.status_code === 'RETURN_REPORTED' || item.status_code === 'COMPLETED')
     const isCompleted = item.status_code === 'COMPLETED'
     const returnDetails = item.return_details || []
     const inspectionHasil = item.inspection?.hasil
     const inspectionTemuan = item.inspection?.temuan || []
+    const sheetState = closing ? 'closing' : 'open'
 
     return (
-      <div className="logistik-return-sheet-overlay">
+      <div className="logistik-return-sheet-overlay" data-state={sheetState}>
         {renderUnderlay && <div aria-hidden="true" className="logistik-return-sheet-underlay" style={{ '--underlay-scroll-y': `${location.state?.background?.scrollY || 0}px` }}><ReturnList background={location.state?.background} ctx={ctx} /></div>}
-        <button aria-label="Tutup detail pemeriksaan" className="logistik-return-sheet-backdrop" onClick={closeDetail} onWheel={(event) => event.preventDefault()} type="button" />
-        <section aria-label="Detail pemeriksaan" aria-modal="true" className="logistik-return-sheet" role="dialog">
+        <button aria-label="Tutup detail pemeriksaan" className="logistik-return-sheet-backdrop" data-state={sheetState} onClick={closeDetail} onWheel={(event) => event.preventDefault()} type="button" />
+        <section aria-label="Detail pemeriksaan" aria-modal="true" className="logistik-return-sheet" data-state={sheetState} role="dialog">
           <header className="logistik-return-sheet__header">
             <h1>Detail Pemeriksaan</h1>
             <button aria-label="Tutup" className="logistik-return-sheet__close" onClick={closeDetail} type="button"><X size={23} /></button>
@@ -380,13 +395,6 @@ export function ReturnList({ ctx, detail = false, background = null, requestId =
               </Card>
             )}
             {isCompleted && feedback && <p className="form-feedback" role="status">{feedback}</p>}
-            <Modal open={confirmOpen} onClose={() => !submitting && setConfirmOpen(false)} title="Konfirmasi pemeriksaan">
-              <p className="modal-copy">Alokasi ruangan dan logistik akan dilepas dan transaksi ditandai Selesai.</p>
-              <div className="modal-actions">
-                <Button disabled={submitting} onClick={() => setConfirmOpen(false)} variant="secondary">Kembali</Button>
-                <Button loading={submitting} onClick={inspect}>Konfirmasi</Button>
-              </div>
-            </Modal>
           </>
         )}
         </div>
@@ -398,6 +406,13 @@ export function ReturnList({ ctx, detail = false, background = null, requestId =
           </footer>
           </div>
         </section>
+        <Modal open={confirmOpen} onClose={() => !submitting && setConfirmOpen(false)} title="Konfirmasi pemeriksaan">
+          <p className="modal-copy">Alokasi ruangan dan logistik akan dilepas dan transaksi ditandai Selesai.</p>
+          <div className="modal-actions">
+            <Button disabled={submitting} onClick={() => setConfirmOpen(false)} variant="secondary">Kembali</Button>
+            <Button loading={submitting} onClick={inspect}>Konfirmasi</Button>
+          </div>
+        </Modal>
         {hasReport && <div className="logistik-sbpg-print-source sbpg-print-page"><SbpgDocument record={item} sbpg={item.sbpg} returnDetails={returnDetails} /></div>}
       </div>
     )
