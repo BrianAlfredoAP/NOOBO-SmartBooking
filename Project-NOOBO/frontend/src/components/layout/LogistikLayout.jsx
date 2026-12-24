@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ClipboardCheck, ClipboardList, Database, House, UserRound } from 'lucide-react'
-import { Link, Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
+import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
+import BottomNavigation from './BottomNavigation.jsx'
 import DashboardHeader from './DashboardHeader.jsx'
 import PageContainer from './PageContainer.jsx'
 import Modal from '../ui/Modal.jsx'
@@ -437,37 +438,31 @@ function LogistikLayout() {
       <PageContainer aria-busy={pageLoading || dataLoading || undefined} className={`logistik-main${isHomePage ? '' : ' logistik-main--fixed-header'}${isNoBottomNavPage ? ' logistik-main--no-bottom-nav' : ''}`}>
         {pageLoading || dataLoading ? <LogisticsPageSkeleton pathname={location.pathname} /> : <Outlet context={context} />}
       </PageContainer>
-      {!isNoBottomNavPage && <nav aria-label="Navigasi Logistik" className="peminjam-bottom-nav">
-        {navItems.map(([to, label, Icon], index) => {
-          const path = location.pathname
-          const active = index === 0
-            ? path === '/logistik'
-            : index === 1
-              ? path.startsWith('/logistik/data') || path.startsWith('/logistik/ruangan') || path.startsWith('/logistik/inventaris')
-              : index === 2
-                ? path.startsWith('/logistik/pengajuan') || path.startsWith('/logistik/dokumen')
-                : index === 3
-                  ? path.startsWith('/logistik/pemeriksaan') || path.startsWith('/logistik/pengembalian')
-                  : path.startsWith('/logistik/profil')
-          return (
-            <Link
-              aria-current={active ? 'page' : undefined}
-              aria-label={index === 2 && pendingApplicationCount ? `${label}, ${pendingApplicationCount} belum ditindaklanjuti` : label}
-              className={`peminjam-bottom-nav__link${active ? ' is-active' : ''}`}
-              key={to}
-              to={to}
-            >
-              <span className="logistik-bottom-nav__icon">
-                <Icon size={19} />
-                {index === 2 && pendingApplicationCount > 0 && (
-                  <span aria-hidden="true" className="logistik-nav-badge">{pendingApplicationCount > 99 ? '99+' : pendingApplicationCount}</span>
-                )}
-              </span>
-              <span>{label}</span>
-            </Link>
-          )
-        })}
-      </nav>}
+      {!isNoBottomNavPage && (
+        <BottomNavigation
+          items={navItems.map(([to, label, Icon], index) => {
+            const path = location.pathname
+            const active = index === 0
+              ? path === '/logistik'
+              : index === 1
+                ? path.startsWith('/logistik/data') || path.startsWith('/logistik/ruangan') || path.startsWith('/logistik/inventaris')
+                : index === 2
+                  ? path.startsWith('/logistik/pengajuan') || path.startsWith('/logistik/dokumen')
+                  : index === 3
+                    ? path.startsWith('/logistik/pemeriksaan') || path.startsWith('/logistik/pengembalian')
+                    : path.startsWith('/logistik/profil')
+            return {
+              to,
+              label,
+              icon: Icon,
+              active,
+              ariaLabel: index === 2 && pendingApplicationCount ? `${label}, ${pendingApplicationCount} belum ditindaklanjuti` : label,
+              badge: index === 2 ? pendingApplicationCount : 0,
+            }
+          })}
+          label="Navigasi Logistik"
+        />
+      )}
       <ScrollRestoration getKey={(location) => {
         const persistentPaths = ['/logistik', '/logistik/data', '/logistik/ruangan', '/logistik/inventaris', '/logistik/pengajuan', '/logistik/pemeriksaan', '/logistik/pengembalian', '/logistik/profil']
         return persistentPaths.includes(location.pathname) ? location.pathname : location.key

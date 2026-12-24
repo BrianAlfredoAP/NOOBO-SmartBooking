@@ -3310,6 +3310,234 @@ body:has(.app-shell--logistik),
   animation: none !important;
 }
 
+/* ==========================================================================
+   Motion System — 2.B Layout & Navigation
+   BottomNavigation gliding pill, DashboardHeader controls, NotificationInbox
+   ========================================================================== */
+
+@keyframes nav-icon-pop {
+  0% { transform: scale(0.86); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1.06); }
+}
+
+@keyframes header-title-in {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Bottom Navigation: gliding active indicator pill + 0.96 spring press */
+.bottom-nav__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: var(--nav-pill-w, 0px);
+  height: var(--nav-pill-h, 0px);
+  border-radius: var(--radius-md);
+  background: var(--noobo-light);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(var(--nav-pill-x, 0px), var(--nav-pill-y, 0px), 0) scale(0.92);
+}
+
+.bottom-nav__indicator[data-visible="true"] {
+  opacity: 1;
+  transform: translate3d(var(--nav-pill-x, 0px), var(--nav-pill-y, 0px), 0) scale(1);
+}
+
+.bottom-nav__indicator[data-ready="true"] {
+  transition:
+    transform 260ms var(--motion-ease-out),
+    width 260ms var(--motion-ease-out),
+    height 260ms var(--motion-ease-out),
+    opacity var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.peminjam-bottom-nav__link {
+  position: relative;
+  z-index: 1;
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.peminjam-bottom-nav__link.is-active {
+  background: transparent;
+}
+
+.peminjam-bottom-nav__link:hover:not(.is-active) {
+  color: var(--noobo-text);
+}
+
+.peminjam-bottom-nav__link:active {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: 100ms, var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.bottom-nav__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.bottom-nav__icon > svg {
+  transition: transform var(--motion-duration-base) var(--motion-ease-spring);
+}
+
+.peminjam-bottom-nav__link.is-active .bottom-nav__icon > svg {
+  transform: scale(1.06);
+  animation: nav-icon-pop 280ms var(--motion-ease-spring) backwards;
+}
+
+/* DashboardHeader & Hero Header interactive controls */
+:is(
+  .brand,
+  .dashboard-notification,
+  .dashboard-logout,
+  .logistik-home-notification,
+  .logistik-home-profile-pill,
+  .logistik-section-header-back,
+  .logistik-notification-back
+) {
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out),
+    opacity var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+:is(
+  .brand,
+  .dashboard-notification,
+  .dashboard-logout,
+  .logistik-home-notification,
+  .logistik-home-profile-pill,
+  .logistik-section-header-back,
+  .logistik-notification-back
+):active {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: 100ms, var(--motion-duration-fast), var(--motion-duration-fast), var(--motion-duration-fast), var(--motion-duration-fast), var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.brand:hover {
+  opacity: 0.92;
+}
+
+.dashboard-notification:hover,
+.logistik-home-notification:hover {
+  border-color: #b8c8d9;
+  box-shadow: 0 3px 10px rgb(21 61 112 / 14%);
+}
+
+:is(.dashboard-notification, .logistik-home-notification) > svg {
+  transform-origin: top center;
+  transition: transform 220ms var(--motion-ease-spring);
+}
+
+:is(.dashboard-notification, .logistik-home-notification):hover > svg {
+  transform: rotate(-10deg);
+}
+
+:is(.logistik-section-header-back, .logistik-notification-back):hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+:is(.logistik-section-header-back, .logistik-notification-back) svg {
+  transition: transform var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+:is(.logistik-section-header-back, .logistik-notification-back):hover svg {
+  transform: translateX(-2px);
+}
+
+.logistik-section-header h1,
+.logistik-notification-header h1 {
+  animation: header-title-in 220ms var(--motion-ease-out) backwards;
+}
+
+/* NotificationInbox: unread dot collapse, read-all & back transitions */
+.notification-unread-dot {
+  transition:
+    transform 220ms var(--motion-ease-out),
+    opacity 220ms var(--motion-ease-out),
+    width 220ms var(--motion-ease-out),
+    margin 220ms var(--motion-ease-out);
+}
+
+.notification-unread-dot.is-read {
+  width: 0;
+  margin: 5px 0 0 0;
+  opacity: 0;
+  transform: scale(0);
+  pointer-events: none;
+}
+
+.notification-read-all {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 7px;
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.notification-read-all:hover {
+  background: var(--noobo-light);
+  color: var(--noobo-blue);
+}
+
+.notification-read-all:active {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: 100ms, var(--motion-duration-fast), var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.logistics-notifications .notification-back {
+  border-radius: 999px;
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.logistics-notifications .notification-back:hover {
+  background: var(--noobo-light);
+}
+
+.logistics-notifications .notification-back svg {
+  transition: transform var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.logistics-notifications .notification-back:hover svg {
+  transform: translateX(-2px);
+}
+
+.logistics-notifications .notification-back:active {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: 100ms, var(--motion-duration-fast), var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.notification-error {
+  animation: field-message-in var(--motion-duration-fast) var(--motion-ease-out) backwards;
+}
+
+.notification-empty {
+  animation: motion-stagger-in var(--motion-duration-base) var(--motion-ease-out) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .modal-backdrop[data-state],
   .ui-modal[data-state],
@@ -3328,6 +3556,11 @@ body:has(.app-shell--logistik),
   .dashboard-notification__count,
   .logistik-nav-badge,
   .logistik-home-notification > span,
+  .peminjam-bottom-nav__link.is-active .bottom-nav__icon > svg,
+  .logistik-section-header h1,
+  .logistik-notification-header h1,
+  .notification-error,
+  .notification-empty,
   .borrower-dashboard,
   .workflow-page,
   .logistik-page,
@@ -3346,10 +3579,24 @@ body:has(.app-shell--logistik),
     animation: none !important;
   }
 
+  .bottom-nav__indicator[data-ready="true"] {
+    transition: none !important;
+  }
+
   .ui-button:active:not(:disabled),
   .logistik-filter-dropdown__trigger:active:not(:disabled),
   .logistik-filter-dropdown__option:active:not(:disabled),
+  .peminjam-bottom-nav__link:active,
   :is(
+    .brand,
+    .dashboard-notification,
+    .dashboard-logout,
+    .logistik-home-notification,
+    .logistik-home-profile-pill,
+    .logistik-section-header-back,
+    .logistik-notification-back,
+    .notification-read-all,
+    .notification-back,
     .dashboard-apply-button,
     .profile-logout,
     .document-view-link:not(.is-disabled),

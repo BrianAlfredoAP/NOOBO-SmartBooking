@@ -53,7 +53,11 @@ export default function NotificationInbox({
             <Bell size={17} aria-hidden="true" />
             <span className="notification-card__content"><strong>{item.title || 'Informasi'}</strong><span>{item.body}</span><time>{item.date}</time></span>
             {isLogisticsInbox && loadingNotificationId === item.id && <span aria-hidden="true" className="notification-action-dots"><i /><i /><i /></span>}
-            {!item.read && <span className="notification-unread-dot" aria-label="Belum dibaca" />}
+            <span
+              aria-hidden={item.read || undefined}
+              aria-label={item.read ? undefined : 'Belum dibaca'}
+              className={`notification-unread-dot${item.read ? ' is-read' : ''}`}
+            />
           </button>)}
         </section>
       )}
