@@ -10,6 +10,9 @@ export class NotificationsService {
   constructor(private readonly repository: NotificationsRepository) {}
 
   async list(user: AuthenticatedUser) {
+    if (user.role === 'LOGISTIK') {
+      await this.repository.backfillPendingLoanRequestNotifications();
+    }
     const items = await this.repository.findByUser(user.id);
     return {
       message: 'Daftar notifikasi',
@@ -31,5 +34,15 @@ export class NotificationsService {
   /** Dipakai modul lain (mis. keputusan Logistik) untuk mengirim notifikasi. */
   async notify(input: CreateNotifikasiInput): Promise<number> {
     return this.repository.create(input);
+  }
+
+  async notifyRole(
+    role: string,
+    input: Omit<CreateNotifikasiInput, 'id_user'>,
+  ): Promise<number[]> {
+    const userIds = await this.repository.findActiveUserIdsByRole(role);
+    return Promise.all(
+      userIds.map((id_user) => this.repository.create({ ...input, id_user })),
+    );
   }
 }
