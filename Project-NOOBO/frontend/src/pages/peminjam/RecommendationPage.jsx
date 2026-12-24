@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleAlert, Sparkles } from 'lucide-react'
 import { Link, useNavigate, useOutletContext } from 'react-router'
+import AccordionItem from '../../components/ui/Accordion.jsx'
 import Badge from '../../components/ui/Badge.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
@@ -116,7 +117,17 @@ function RecommendationPage() {
                   <Badge tone={room.available ? 'info' : 'warning'}>{room.available ? 'Tersedia pada jadwal' : 'Tidak tersedia'}</Badge>
                 </span>
                 <span className="recommendation-room__reason">{room.reason}</span>
-                <details className="recommendation-room__details"><summary>Fasilitas bawaan</summary><span>{room.equipment.length ? room.equipment.join(', ') : 'Tidak ada catatan fasilitas bawaan.'}</span></details>
+                <AccordionItem
+                  className="recommendation-room__details"
+                  icon={<ChevronDown size={14} />}
+                  stopPropagation
+                  title="Fasilitas bawaan"
+                  triggerClassName="recommendation-room__details-trigger"
+                >
+                  <span className="recommendation-room__details-body">
+                    {room.equipment.length ? room.equipment.join(', ') : 'Tidak ada catatan fasilitas bawaan.'}
+                  </span>
+                </AccordionItem>
               </span>
               {selectedRoom === room.id && <Check className="recommendation-room__check" size={19} aria-hidden="true" />}
             </label>

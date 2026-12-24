@@ -198,7 +198,7 @@ export function Dashboard({ ctx }) {
                       const card = track?.querySelectorAll('.logistik-schedule-card')[index]
                       if (!track || !card) return
                       const left = track.scrollLeft + card.getBoundingClientRect().left - track.getBoundingClientRect().left
-                      track.scrollTo({ left, behavior: 'smooth' })
+                      track.scrollTo({ left, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
                     }}
                     type="button"
                   >

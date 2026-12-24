@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AboutBrand from '../../components/layout/AboutBrand.jsx'
 import { CalendarCheck, CircleHelp, ClipboardList, FileCheck2, Info, LogOut, PackageCheck, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
+import AccordionItem from '../../components/ui/Accordion.jsx'
 import LineChevron from '../../components/ui/LineChevron.jsx'
 import { Link } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
@@ -54,10 +55,16 @@ export function ProfilePage({ ctx, section }) {
       <div className="logistik-page">
         <BackLink to="/logistik/profil" />
         <PageTitle eyebrow="DUKUNGAN" title="Bantuan & Kontak" description="Panduan singkat untuk pekerjaan Logistik Kampus." />
-        <div className="help-faq">
-          <details><summary>Bagaimana memproses pengajuan?<LineChevron className="logistik-chevron" /></summary><p>Proses pengajuan setelah Pembina menyetujuinya. Periksa jadwal, kapasitas ruangan, ketersediaan, dan stok sebelum memberi keputusan.</p></details>
-          <details><summary>Kapan dokumen SBP tersedia?<LineChevron className="logistik-chevron" /></summary><p>SBP resmi (PDF) dapat diterbitkan setelah pengajuan disetujui Pembina dan Logistik.</p></details>
-          <details><summary>Bagaimana memeriksa pengembalian?<LineChevron className="logistik-chevron" /></summary><p>Buka transaksi yang memiliki laporan SBPG, periksa kondisi barang, catat temuan bila ada, lalu selesaikan pemeriksaan.</p></details>
+        <div className="help-faq help-faq--logistik">
+          <AccordionItem className="help-faq__item" contentClassName="faq-answer-body" icon={<LineChevron className="logistik-chevron" />} title="Bagaimana memproses pengajuan?" triggerClassName="help-faq__trigger">
+            <p>Proses pengajuan setelah Pembina menyetujuinya. Periksa jadwal, kapasitas ruangan, ketersediaan, dan stok sebelum memberi keputusan.</p>
+          </AccordionItem>
+          <AccordionItem className="help-faq__item" contentClassName="faq-answer-body" icon={<LineChevron className="logistik-chevron" />} title="Kapan dokumen SBP tersedia?" triggerClassName="help-faq__trigger">
+            <p>SBP resmi (PDF) dapat diterbitkan setelah pengajuan disetujui Pembina dan Logistik.</p>
+          </AccordionItem>
+          <AccordionItem className="help-faq__item" contentClassName="faq-answer-body" icon={<LineChevron className="logistik-chevron" />} title="Bagaimana memeriksa pengembalian?" triggerClassName="help-faq__trigger">
+            <p>Buka transaksi yang memiliki laporan SBPG, periksa kondisi barang, catat temuan bila ada, lalu selesaikan pemeriksaan.</p>
+          </AccordionItem>
         </div>
       </div>
     )

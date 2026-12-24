@@ -3538,13 +3538,642 @@ body:has(.app-shell--logistik),
   animation: motion-stagger-in var(--motion-duration-base) var(--motion-ease-out) backwards;
 }
 
+/* ==========================================================================
+   Motion System - 2.C Workflow, Tabs, Accordions, Switches & Carousel
+   ========================================================================== */
+
+/* FSK directional step transitions & 50ms stagger */
+.fsk-step-panel {
+  display: grid;
+  gap: 13px;
+}
+
+.fsk-step-panel[data-dir="forward"] {
+  animation: editor-step-forward var(--motion-duration-base) var(--motion-ease-out) backwards;
+}
+
+.fsk-step-panel[data-dir="backward"] {
+  animation: editor-step-backward var(--motion-duration-base) var(--motion-ease-out) backwards;
+}
+
+.fsk-step-panel[data-dir="forward"] > *,
+.fsk-step-panel[data-dir="backward"] > * {
+  animation: motion-stagger-in var(--motion-duration-fast) var(--motion-ease-out) calc(var(--stagger-i, 0) * var(--motion-stagger)) backwards;
+}
+
+.fsk-step-panel > :nth-child(1) { --stagger-i: 0; }
+.fsk-step-panel > :nth-child(2) { --stagger-i: 1; }
+.fsk-step-panel > :nth-child(3) { --stagger-i: 2; }
+.fsk-step-panel > :nth-child(4) { --stagger-i: 3; }
+
+/* Dynamic equipment rows & origin-anchored quantity reveal */
+.equipment-row {
+  padding: 5px 6px;
+  margin-inline: -6px;
+  border-radius: 8px;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.equipment-row.is-selected {
+  background: rgb(238 245 252 / 55%);
+}
+
+.equipment-row__choice {
+  cursor: pointer;
+}
+
+.equipment-row__error {
+  animation: field-message-in var(--motion-duration-fast) var(--motion-ease-out) backwards;
+}
+
+.equipment-quantity-wrap {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-8px) scale(0.92);
+  transform-origin: left center;
+  transition:
+    grid-template-columns var(--motion-duration-base) var(--motion-ease-out),
+    opacity var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-base) var(--motion-ease-out);
+}
+
+.equipment-quantity-wrap.is-open {
+  grid-template-columns: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0) scale(1);
+}
+
+.equipment-quantity-wrap .equipment-quantity {
+  grid-column: auto;
+  grid-row: auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 3px;
+  margin: -3px;
+  white-space: nowrap;
+}
+
+.fsk-other-equipment {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  pointer-events: none;
+  transform: translateY(-6px);
+  transform-origin: top left;
+  transition:
+    grid-template-rows var(--motion-duration-base) var(--motion-ease-out),
+    opacity var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-base) var(--motion-ease-out),
+    margin-top var(--motion-duration-base) var(--motion-ease-out);
+}
+
+.fsk-other-equipment.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 10px;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.fsk-other-equipment__inner {
+  min-height: 0;
+  overflow: hidden;
+  padding: 3px;
+  margin: -3px;
+}
+
+/* AI Loading Modal entrance */
+.ai-loading-backdrop {
+  animation: modal-backdrop-in var(--motion-duration-fast) var(--motion-ease-out) both;
+}
+
+.ai-loading-card {
+  animation: modal-surface-in var(--motion-duration-overlay) var(--motion-ease-out) both;
+}
+
+/* Custom animated checkboxes (FSK equipment, FPP terms, return confirmation) */
+.equipment-row__choice input[type="checkbox"],
+.terms-check input[type="checkbox"],
+.return-check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  border: 1.5px solid #b5c5d8;
+  border-radius: 5px;
+  background: var(--noobo-white);
+  cursor: pointer;
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.terms-check input[type="checkbox"],
+.return-check input[type="checkbox"] {
+  margin-top: 1px;
+}
+
+.equipment-row__choice input[type="checkbox"]::after,
+.terms-check input[type="checkbox"]::after,
+.return-check input[type="checkbox"]::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  border-right: 2px solid var(--noobo-white);
+  border-bottom: 2px solid var(--noobo-white);
+  opacity: 0;
+  transform: translateY(-1px) rotate(45deg) scale(0.45);
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    opacity 140ms var(--motion-ease-out);
+}
+
+.equipment-row__choice input[type="checkbox"]:hover,
+.terms-check input[type="checkbox"]:hover,
+.return-check input[type="checkbox"]:hover {
+  border-color: var(--noobo-blue);
+}
+
+.equipment-row__choice input[type="checkbox"]:checked,
+.terms-check input[type="checkbox"]:checked,
+.return-check input[type="checkbox"]:checked {
+  border-color: var(--noobo-navy);
+  background: var(--noobo-navy);
+}
+
+.equipment-row__choice input[type="checkbox"]:checked::after,
+.terms-check input[type="checkbox"]:checked::after,
+.return-check input[type="checkbox"]:checked::after {
+  opacity: 1;
+  transform: translateY(-1px) rotate(45deg) scale(1);
+}
+
+.equipment-row__choice input[type="checkbox"]:active,
+.terms-check input[type="checkbox"]:active,
+.return-check input[type="checkbox"]:active {
+  transform: scale(0.9);
+  transition-duration: 90ms, var(--motion-duration-fast), var(--motion-duration-fast), var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.equipment-row__choice input[type="checkbox"]:focus-visible,
+.terms-check input[type="checkbox"]:focus-visible,
+.return-check input[type="checkbox"]:focus-visible {
+  outline: 3px solid rgb(36 99 166 / 32%);
+  outline-offset: 2px;
+}
+
+/* Custom animated pill switch (Notification Preferences) */
+.preference-row {
+  cursor: pointer;
+}
+
+.preference-row input[type="checkbox"][role="switch"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 26px;
+  flex: 0 0 44px;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: #cbd6e2;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-base) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-base) var(--motion-ease-spring);
+}
+
+.preference-row input[type="checkbox"][role="switch"]::after {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--noobo-white);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 24%);
+  transform: translateX(0);
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    width 150ms var(--motion-ease-out);
+}
+
+.preference-row input[type="checkbox"][role="switch"]:hover {
+  background: #b9c8d8;
+}
+
+.preference-row input[type="checkbox"][role="switch"]:checked {
+  background: var(--noobo-navy);
+}
+
+.preference-row input[type="checkbox"][role="switch"]:checked:hover {
+  background: var(--noobo-blue);
+}
+
+.preference-row input[type="checkbox"][role="switch"]:checked::after {
+  transform: translateX(18px);
+}
+
+.preference-row input[type="checkbox"][role="switch"]:active {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: 100ms, var(--motion-duration-fast), var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.preference-row input[type="checkbox"][role="switch"]:active::after {
+  width: 23px;
+}
+
+.preference-row input[type="checkbox"][role="switch"]:checked:active::after {
+  transform: translateX(15px);
+}
+
+.preference-row input[type="checkbox"][role="switch"]:focus-visible {
+  outline: 3px solid rgb(36 99 166 / 35%);
+  outline-offset: 2px;
+}
+
+/* Segmented Tabs: DocumentsPage SBP / SBPG gliding indicator */
+.document-tabs {
+  position: relative;
+  overflow: hidden;
+}
+
+.document-tabs__indicator {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 0;
+  width: calc((100% - 12px) / 2);
+  height: calc(100% - 8px);
+  border-radius: 6px;
+  background: var(--noobo-navy);
+  box-shadow: 0 2px 8px rgb(20 58 102 / 18%);
+  pointer-events: none;
+  transform: translateX(0);
+  transition: transform var(--motion-duration-base) var(--motion-ease-out);
+}
+
+.document-tabs[data-active-index="1"] .document-tabs__indicator {
+  transform: translateX(calc(100% + 4px));
+}
+
+.document-tabs button {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  transition:
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-base) var(--motion-ease-spring);
+}
+
+.document-tabs button.is-active {
+  background: transparent;
+  color: var(--noobo-white);
+}
+
+.document-tabs button:not(.is-active):hover {
+  color: var(--noobo-navy);
+}
+
+.document-tabs button:active {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: var(--motion-duration-fast), 100ms;
+  transition-timing-function: var(--motion-ease-out);
+}
+
+/* Segmented Control: LoginPage role selector gliding indicator */
+.auth-role-options {
+  position: relative;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--noobo-border);
+  border-radius: 12px;
+  background: var(--noobo-light);
+}
+
+.auth-role-indicator {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 0;
+  width: calc((100% - 14px) / 2);
+  height: calc(100% - 8px);
+  border-radius: var(--radius-md);
+  background: var(--noobo-navy);
+  box-shadow: 0 4px 12px rgb(20 58 102 / 18%);
+  pointer-events: none;
+  transform: translateX(0);
+  transition: transform var(--motion-duration-base) var(--motion-ease-out);
+}
+
+.auth-role-options[data-active-index="1"] .auth-role-indicator {
+  transform: translateX(calc(100% + 6px));
+}
+
+.auth-role-option {
+  position: relative;
+  z-index: 1;
+  border-color: transparent;
+  background: transparent;
+  transition:
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-base) var(--motion-ease-spring);
+}
+
+.auth-role-option.is-selected {
+  background: transparent;
+  color: var(--noobo-white);
+}
+
+.auth-role-option.is-selected svg {
+  animation: nav-icon-pop 280ms var(--motion-ease-spring);
+}
+
+.auth-role-option:not(.is-selected):hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--noobo-navy);
+}
+
+.auth-role-option:active:not(:disabled) {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: var(--motion-duration-fast), 100ms;
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.auth-password-toggle {
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-base) var(--motion-ease-spring);
+}
+
+.auth-password-toggle:active {
+  transform: translateY(-50%) scale(var(--motion-press-scale));
+  transition-duration: var(--motion-duration-fast), var(--motion-duration-fast), 100ms;
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.auth-help-link {
+  border-radius: 6px;
+  transition:
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-base) var(--motion-ease-spring);
+}
+
+.auth-help-link:active {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: var(--motion-duration-fast), 100ms;
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.auth-feedback,
+.auth-help-feedback {
+  animation: field-message-in var(--motion-duration-fast) var(--motion-ease-out) backwards;
+}
+
+/* Smooth Accordions (Peminjam FAQ, Logistik FAQ, Recommendation Fasilitas Bawaan) */
+.ui-accordion {
+  display: grid;
+}
+
+.ui-accordion__trigger {
+  display: flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-base) var(--motion-ease-spring);
+}
+
+.ui-accordion__trigger:focus-visible {
+  outline: 3px solid rgb(36 99 166 / 32%);
+  outline-offset: 2px;
+}
+
+.ui-accordion__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  color: var(--noobo-blue);
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.ui-accordion__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-duration-base) var(--motion-ease-out),
+    opacity var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.ui-accordion.is-open .ui-accordion__panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.ui-accordion__content {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.help-faq__item {
+  border-top: 1px solid var(--noobo-border);
+}
+
+.help-faq__trigger {
+  width: 100%;
+  min-height: 52px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 4px;
+  border-radius: 8px;
+  color: var(--noobo-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.help-faq--logistik .help-faq__trigger {
+  min-height: 46px;
+}
+
+.help-faq__trigger:hover {
+  color: var(--noobo-navy);
+  background: rgb(238 245 252 / 55%);
+}
+
+.help-faq__trigger:active {
+  transform: scale(0.985);
+  transition-duration: var(--motion-duration-fast), var(--motion-duration-fast), 100ms;
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.help-faq__item.is-open .ui-accordion__icon {
+  transform: rotate(180deg);
+  color: var(--noobo-navy);
+}
+
+.help-faq--logistik .help-faq__item.is-open .ui-accordion__icon {
+  transform: rotate(90deg);
+}
+
+.faq-answer-body p {
+  margin: 0;
+  padding: 0 4px 14px;
+  color: var(--noobo-muted);
+  font-size: 12px;
+  line-height: 1.55;
+  transform: translateY(-4px);
+  transition: transform var(--motion-duration-base) var(--motion-ease-out);
+}
+
+.help-faq__item.is-open .faq-answer-body p {
+  transform: translateY(0);
+}
+
+.recommendation-room__details {
+  margin-top: 2px;
+}
+
+.recommendation-room__details-trigger {
+  width: fit-content;
+  gap: 4px;
+  padding: 3px 6px 3px 0;
+  border-radius: 6px;
+  color: var(--noobo-blue);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.recommendation-room__details-trigger:hover {
+  color: var(--noobo-navy);
+}
+
+.recommendation-room__details-trigger:active {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: var(--motion-duration-fast), var(--motion-duration-fast), 100ms;
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.recommendation-room__details.is-open .ui-accordion__icon {
+  transform: rotate(180deg);
+}
+
+.recommendation-room__details-body {
+  display: block;
+  padding-top: 5px;
+  color: var(--noobo-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+/* Schedule Carousel Pagination & Workflow Back Links */
+.logistik-home-schedule-pagination button {
+  transition: transform var(--motion-duration-base) var(--motion-ease-spring);
+}
+
+.logistik-home-schedule-pagination button span {
+  transition:
+    width var(--motion-duration-base) var(--motion-ease-out),
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-base) var(--motion-ease-spring);
+}
+
+.logistik-home-schedule-pagination button:not(.is-active):hover span {
+  background: rgb(255 255 255 / 85%);
+  transform: scale(1.18);
+}
+
+.logistik-home-schedule-pagination button:active {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: 100ms;
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.workflow-back-link {
+  border-radius: 8px;
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    background-color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.workflow-back-link svg {
+  transition: transform var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.workflow-back-link:hover svg {
+  transform: translateX(-2px);
+}
+
+.workflow-back-link:active {
+  transform: scale(var(--motion-press-scale));
+  transition-duration: 100ms, var(--motion-duration-fast), var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+/* 50ms stagger for FAQ items & preference rows */
+.help-faq > .help-faq__item,
+.preference-list > .preference-row {
+  animation: motion-stagger-in var(--motion-duration-base) var(--motion-ease-out) calc(var(--stagger-i, 0) * var(--motion-stagger)) backwards;
+}
+
+.help-faq > .help-faq__item:nth-of-type(1),
+.preference-list > .preference-row:nth-child(1) { --stagger-i: 0; }
+.help-faq > .help-faq__item:nth-of-type(2),
+.preference-list > .preference-row:nth-child(2) { --stagger-i: 1; }
+.help-faq > .help-faq__item:nth-of-type(3),
+.preference-list > .preference-row:nth-child(3) { --stagger-i: 2; }
+.help-faq > .help-faq__item:nth-of-type(4),
+.preference-list > .preference-row:nth-child(4) { --stagger-i: 3; }
+.help-faq > .help-faq__item:nth-of-type(5),
+.preference-list > .preference-row:nth-child(5) { --stagger-i: 4; }
+.help-faq > .help-faq__item:nth-of-type(6),
+.preference-list > .preference-row:nth-child(6) { --stagger-i: 5; }
+.help-faq > .help-faq__item:nth-of-type(n+7),
+.preference-list > .preference-row:nth-child(n+7) { --stagger-i: 6; }
+
 @media (prefers-reduced-motion: reduce) {
   .modal-backdrop[data-state],
   .ui-modal[data-state],
+  .ai-loading-backdrop,
+  .ai-loading-card,
   .logistik-return-sheet-backdrop,
   .logistik-return-sheet,
   .logistik-editor__step,
   .logistik-editor__step > *,
+  .fsk-step-panel,
+  .fsk-step-panel > *,
+  .equipment-row__error,
   .logistik-photo-preview-wrap,
   .logistik-photo-loading-overlay,
   .stage-progress li.is-complete .stage-progress__marker svg,
@@ -3552,6 +4181,9 @@ body:has(.app-shell--logistik),
   .logistik-filter-dropdown__option,
   .logistik-filter-dropdown__option.is-selected > svg,
   .form-field__message--error,
+  .auth-feedback,
+  .auth-help-feedback,
+  .auth-role-option.is-selected svg,
   .recommendation-room__check,
   .dashboard-notification__count,
   .logistik-nav-badge,
@@ -3570,6 +4202,8 @@ body:has(.app-shell--logistik),
     .document-list,
     .recommendation-options,
     .profile-menu,
+    .help-faq,
+    .preference-list,
     .logistik-activity-grid,
     .logistik-home-list,
     .logistik-list,
@@ -3579,7 +4213,23 @@ body:has(.app-shell--logistik),
     animation: none !important;
   }
 
-  .bottom-nav__indicator[data-ready="true"] {
+  .bottom-nav__indicator[data-ready="true"],
+  .document-tabs__indicator,
+  .auth-role-indicator,
+  .ui-accordion__panel,
+  .ui-accordion__icon,
+  .faq-answer-body p,
+  .equipment-quantity-wrap,
+  .fsk-other-equipment,
+  .preference-row input[type="checkbox"][role="switch"],
+  .preference-row input[type="checkbox"][role="switch"]::after,
+  .equipment-row__choice input[type="checkbox"],
+  .equipment-row__choice input[type="checkbox"]::after,
+  .terms-check input[type="checkbox"],
+  .terms-check input[type="checkbox"]::after,
+  .return-check input[type="checkbox"],
+  .return-check input[type="checkbox"]::after,
+  .logistik-home-schedule-pagination button span {
     transition: none !important;
   }
 
@@ -3587,6 +4237,17 @@ body:has(.app-shell--logistik),
   .logistik-filter-dropdown__trigger:active:not(:disabled),
   .logistik-filter-dropdown__option:active:not(:disabled),
   .peminjam-bottom-nav__link:active,
+  .document-tabs button:active,
+  .auth-role-option:active:not(:disabled),
+  .auth-help-link:active,
+  .help-faq__trigger:active,
+  .recommendation-room__details-trigger:active,
+  .logistik-home-schedule-pagination button:active,
+  .workflow-back-link:active,
+  .preference-row input[type="checkbox"][role="switch"]:active,
+  .equipment-row__choice input[type="checkbox"]:active,
+  .terms-check input[type="checkbox"]:active,
+  .return-check input[type="checkbox"]:active,
   :is(
     .brand,
     .dashboard-notification,
@@ -3615,5 +4276,9 @@ body:has(.app-shell--logistik),
     .notification-card
   ):active:not(:disabled) {
     transform: none;
+  }
+
+  .auth-password-toggle:active {
+    transform: translateY(-50%);
   }
 }

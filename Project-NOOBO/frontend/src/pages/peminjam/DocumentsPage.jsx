@@ -81,7 +81,8 @@ export default function DocumentsPage() {
         <h1>Dokumen Saya</h1>
         <p className="page-description">Akses Surat Bukti Peminjaman (SBP) resmi dan laporan pengembalian (SBPG).</p>
       </header>
-      <div className="document-tabs" role="tablist" aria-label="Jenis dokumen">
+      <div className="document-tabs" data-active-index={tab === 'sbp' ? '0' : '1'} role="tablist" aria-label="Jenis dokumen">
+        <span aria-hidden="true" className="document-tabs__indicator" />
         <button aria-selected={tab === 'sbp'} className={tab === 'sbp' ? 'is-active' : ''} onClick={() => { setTab('sbp'); setFilter('Semua') }} role="tab" type="button"><strong>SBP</strong><small>Surat Bukti Peminjaman</small></button>
         <button aria-selected={tab === 'sbpg'} className={tab === 'sbpg' ? 'is-active' : ''} onClick={() => { setTab('sbpg'); setFilter('Semua') }} role="tab" type="button"><strong>SBPG</strong><small>Surat Bukti Pengembalian</small></button>
       </div>
