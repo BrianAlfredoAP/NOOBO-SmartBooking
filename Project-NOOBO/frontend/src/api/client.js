@@ -199,7 +199,11 @@ export async function apiGetMyLoanRequest(id) {
 
 export async function apiGetReturnForm(id) {
   const res = await apiRequest(`/me/loan-requests/${id}/return-form`)
-  return res.data
+  return {
+    ...res.data,
+    ruangan: (res.data?.ruangan || []).map((room) => ({ ...room, photo: getUploadedPhotoUrl(room.foto || '') })),
+    logistik: (res.data?.logistik || []).map((item) => ({ ...item, photo: getUploadedPhotoUrl(item.foto || '') })),
+  }
 }
 
 export async function apiGetSbpg(id) {

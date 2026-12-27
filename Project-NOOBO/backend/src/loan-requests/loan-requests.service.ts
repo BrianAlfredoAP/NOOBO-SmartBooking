@@ -113,6 +113,13 @@ export class LoanRequestsService {
       token_kedaluwarsa_pada: token.kedaluwarsa_pada,
     });
 
+    await this.notifications?.notifyRole('LOGISTIK', {
+      id_pengajuan: created.id_pengajuan,
+      judul: 'Pengajuan baru masuk',
+      isi: `Pengajuan ${nomorPengajuan} dari ${user.email} telah dikirim dan menunggu persetujuan Pembina.`,
+      kategori: 'Pengajuan',
+    });
+
     const appBaseUrl = (
       this.config.get<string>('APP_URL') ?? 'http://localhost:5173'
     )

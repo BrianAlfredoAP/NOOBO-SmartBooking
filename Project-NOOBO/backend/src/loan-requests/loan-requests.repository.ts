@@ -421,7 +421,7 @@ export class LoanRequestsRepository {
     items: RowDataPacket[];
   }> {
     const [rooms] = await this.pool.execute<RowDataPacket[]>(
-      `SELECT a.id_alokasi_ruangan, a.id_ruangan, r.nama_ruangan, r.kode_ruangan
+      `SELECT a.id_alokasi_ruangan, a.id_ruangan, r.nama_ruangan, r.kode_ruangan, r.foto
        FROM alokasi_ruangan a
        JOIN ruangan r ON r.id_ruangan = a.id_ruangan
        WHERE a.id_pengajuan = ?
@@ -429,7 +429,7 @@ export class LoanRequestsRepository {
       [idPengajuan],
     );
     const [items] = await this.pool.execute<RowDataPacket[]>(
-      `SELECT a.id_alokasi_logistik, a.id_logistik, l.nama_logistik, l.satuan,
+      `SELECT a.id_alokasi_logistik, a.id_logistik, l.nama_logistik, l.satuan, l.foto,
               a.jumlah_dialokasikan
        FROM alokasi_logistik a
        JOIN logistik l ON l.id_logistik = a.id_logistik

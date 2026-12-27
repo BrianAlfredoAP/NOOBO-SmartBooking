@@ -2,6 +2,8 @@
 import { Link, useSearchParams } from 'react-router'
 import { Download, Archive } from 'lucide-react'
 import { apiDownloadSbpPdf, apiListHistory } from '../../api/client.js'
+import Badge from '../../components/ui/Badge.jsx'
+import { StatusBadge } from '../logistics/logisticsShared.jsx'
 import './history.css'
 
 const statuses = {
@@ -107,7 +109,7 @@ function Results({ query, page, go, from, retry }) {
               {row.sbpg?.waktu_kirim && <small>Laporan dikirim {date(row.sbpg.waktu_kirim)}</small>}
             </th>
             <td>
-              <span>{row.status}</span>
+              <StatusBadge status={row.status} />
               <div className="archive-links">
               <Link to={`/peminjam/pengajuan/${row.id}`} state={{ from }}>Detail</Link>
               {row.sbpPublished && <button title="Unduh SBP" aria-label={`Unduh SBP ${row.nomor_pengajuan}`} onClick={() => download(row)}><Download size={16} /></button>}

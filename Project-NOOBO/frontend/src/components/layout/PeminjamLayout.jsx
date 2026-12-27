@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
 <<<<<<< HEAD
+<<<<<<< HEAD
 import { Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { Bell, FileText, FolderOpen, History, Home, LogOut, UserRound } from 'lucide-react'
 import Brand from './Brand.jsx'
 =======
 import { Navigate, Outlet, ScrollRestoration, useNavigate } from 'react-router'
+=======
+import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate, useNavigation } from 'react-router'
+>>>>>>> a4053dc0f3dba0e2f0cd73bc21a876d2b3876f28
 import { FileText, FolderOpen, History, Home, UserRound } from 'lucide-react'
 import DashboardHeader from './DashboardHeader.jsx'
 >>>>>>> 615df66c8771fed4b512830664d684f5e9c91022
 import BottomNavigation from './BottomNavigation.jsx'
 import PageContainer from './PageContainer.jsx'
+import RouteLoadingSkeleton from '../ui/RouteLoadingSkeleton.jsx'
+import { setMutationLoading } from '../ui/mutation-loading.js'
 import { initialFsk } from '../../data/peminjam-demo.js'
 import { useAuth } from '../../context/auth-context.js'
 <<<<<<< HEAD
@@ -53,6 +59,8 @@ function initialsOf(name) {
 }
 
 function PeminjamLayout() {
+  const navigation = useNavigation()
+  const location = useLocation()
   const navigate = useNavigate()
   const { user, loading: sessionLoading, endDemoSession, startDemoSession } = useAuth()
   const [fsk, setFsk] = useState(() => ({ ...initialFsk, whatsapp: user?.whatsapp || '' }))
@@ -71,6 +79,11 @@ function PeminjamLayout() {
   const [pembinaList, setPembinaList] = useState([])
   const [dataLoading, setDataLoading] = useState(true)
   const [dataError, setDataError] = useState('')
+
+  useEffect(() => {
+    setMutationLoading('peminjam-data', dataLoading)
+    return () => setMutationLoading('peminjam-data', false)
+  }, [dataLoading])
   const [profile, setProfile] = useState(() => ({
     ...demoUser,
     name: user?.name || demoUser.name,
@@ -389,7 +402,9 @@ function PeminjamLayout() {
       </Modal>
 =======
       <DashboardHeader home="/peminjam" notificationCount={unreadNotificationCount} />
-      <PageContainer className="app-main"><Outlet context={workflow} /></PageContainer>
+      <PageContainer aria-busy={navigation.state !== 'idle' || dataLoading || undefined} className="app-main">
+        {navigation.state !== 'idle' || dataLoading ? <RouteLoadingSkeleton pathname={location.pathname} /> : <Outlet context={workflow} />}
+      </PageContainer>
       <BottomNavigation label="Navigasi Peminjam" items={navigationItems} />
       <ScrollRestoration />
 >>>>>>> 615df66c8771fed4b512830664d684f5e9c91022

@@ -155,7 +155,8 @@ function LoginPage() {
         <form className="auth-form" noValidate onSubmit={handleSubmit}>
           <fieldset className="auth-role-group">
             <legend>Masuk sebagai</legend>
-            <div className="auth-role-options">
+            <div className="auth-role-options" data-active-index={role === 'logistik' ? '1' : '0'}>
+              <span aria-hidden="true" className="auth-role-indicator" />
               {roles.map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
@@ -228,11 +229,12 @@ function LoginPage() {
 
           <Button
             className="auth-submit"
-            disabled={!formValid || loading}
+            disabled={!formValid}
+            loading={loading}
             size="lg"
             type="submit"
           >
-            <span>{loading ? 'Memeriksa…' : 'Login'}</span>
+            <span>Login</span>
             {!loading && <ArrowRight size={17} aria-hidden="true" />}
           </Button>
 

@@ -4,12 +4,18 @@ import { ClipboardCheck, ClipboardList, Database, House, LogOut, UserRound } fro
 =======
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ClipboardCheck, ClipboardList, Database, House, UserRound } from 'lucide-react'
+<<<<<<< HEAD
 >>>>>>> 615df66c8771fed4b512830664d684f5e9c91022
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
+=======
+import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
+import BottomNavigation from './BottomNavigation.jsx'
+>>>>>>> a4053dc0f3dba0e2f0cd73bc21a876d2b3876f28
 import DashboardHeader from './DashboardHeader.jsx'
 import PageContainer from './PageContainer.jsx'
 import Modal from '../ui/Modal.jsx'
 import Button from '../ui/Button.jsx'
+import { setMutationLoading } from '../ui/mutation-loading.js'
 import { useAuth } from '../../context/auth-context.js'
 import { demoLogistikUser } from '../../data/logistik-demo.js'
 import { isAwaitingLogistics } from '../../utils/logistik-workflow.js'
@@ -34,9 +40,46 @@ const navItems = [
   ['/logistik/pemeriksaan', 'Pemeriksaan', ClipboardCheck],
   ['/logistik/profil', 'Profil', UserRound],
 ]
-
 function initialsOf(name) {
   return (name || 'LG').split(/\s+/).filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'LG'
+}
+
+function LogisticsPageSkeleton({ pathname }) {
+  const isDashboard = pathname === '/logistik'
+  const isDataHome = pathname === '/logistik/data'
+  const isNotification = pathname === '/logistik/notifikasi'
+  const isRoomOrInventoryList = pathname === '/logistik/ruangan' || pathname === '/logistik/inventaris'
+  const isApplicationList = pathname === '/logistik/pengajuan'
+  const isReturnList = pathname === '/logistik/pemeriksaan' || pathname === '/logistik/pengembalian'
+  const isDocumentList = pathname === '/logistik/dokumen'
+  const isProfile = pathname.startsWith('/logistik/profil')
+  const isDetail = /\/(ruangan|inventaris|pengajuan|pemeriksaan|pengembalian|dokumen)\/[^/]+/.test(pathname)
+
+  return (
+    <div aria-label="Memuat halaman Logistik" aria-live="polite" className={`logistik-page-skeleton logistik-page-skeleton--${isDashboard ? 'dashboard' : isDataHome ? 'data-home' : isNotification ? 'notifications' : isRoomOrInventoryList ? 'resource-list' : isApplicationList ? 'applications' : isReturnList ? 'returns' : isDocumentList ? 'documents' : isProfile ? 'profile' : isDetail ? 'detail' : 'default'}`} role="status">
+      <div className="logistik-skeleton-heading">
+        <div className="logistik-page-skeleton__title" />
+        {!isDashboard && <div className="logistik-page-skeleton__line is-short" />}
+      </div>
+      {isDashboard && (
+        <>
+          <div className="logistik-skeleton-hero">
+            <div className="logistik-page-skeleton__line is-short" />
+            <div className="logistik-page-skeleton__line is-wide" />
+            <div className="logistik-page-skeleton__line" />
+          </div>
+          <div className="logistik-skeleton-metrics">{Array.from({ length: 4 }, (_, index) => <div className="logistik-page-skeleton__card" key={index}><div className="logistik-page-skeleton__line is-short" /><div className="logistik-page-skeleton__line is-wide" /></div>)}</div>
+          <div className="logistik-page-skeleton__card"><div className="logistik-page-skeleton__line is-wide" /><div className="logistik-page-skeleton__line" /><div className="logistik-page-skeleton__line is-short" /></div>
+        </>
+      )}
+      {isDataHome && <div className="logistik-skeleton-options">{Array.from({ length: 2 }, (_, index) => <div className="logistik-page-skeleton__card logistik-skeleton-option" key={index}><span /><div className="logistik-page-skeleton__line is-wide" /><div className="logistik-page-skeleton__line" /></div>)}</div>}
+      {(isRoomOrInventoryList || isApplicationList || isReturnList || isDocumentList || isNotification || isProfile) && (
+        <div className="logistik-skeleton-list">{Array.from({ length: 4 }, (_, index) => <div className="logistik-page-skeleton__card logistik-skeleton-row" key={index}><span /><div><div className="logistik-page-skeleton__line is-wide" /><div className="logistik-page-skeleton__line is-short" /></div><div className="logistik-page-skeleton__line" /></div>)}</div>
+      )}
+      {isDetail && <div className="logistik-page-skeleton__card logistik-skeleton-detail">{Array.from({ length: 6 }, (_, index) => <div className="logistik-skeleton-detail-row" key={index}><div className="logistik-page-skeleton__line is-short" /><div className="logistik-page-skeleton__line is-wide" /></div>)}</div>}
+      {!isDashboard && !isDataHome && !isRoomOrInventoryList && !isApplicationList && !isReturnList && !isDocumentList && !isNotification && !isProfile && !isDetail && <div className="logistik-page-skeleton__card"><div className="logistik-page-skeleton__line is-wide" /><div className="logistik-page-skeleton__line" /><div className="logistik-page-skeleton__line is-short" /></div>}
+    </div>
+  )
 }
 
 function LogistikLayout() {
@@ -55,7 +98,12 @@ function LogistikLayout() {
   const pullDistanceRef = useRef(0)
   const [dataError, setDataError] = useState('')
   const [dataLoading, setDataLoading] = useState(true)
-  const [logoutOpen, setLogoutOpen] = useState(false)
+  const [homeHeaderVisible, setHomeHeaderVisible] = useState(false)
+
+  useEffect(() => {
+    setMutationLoading('logistik-data', dataLoading)
+    return () => setMutationLoading('logistik-data', false)
+  }, [dataLoading])
 
   const refreshRequests = useCallback(async () => {
     const list = await apiListAllLoanRequests(100)
@@ -125,11 +173,51 @@ function LogistikLayout() {
   useEffect(() => {
     if (!isLogistikUser) return
     let active = true
-    Promise.resolve().then(() => {
+    const loadNotifications = () => Promise.resolve().then(() => {
       if (active) refreshNotifications().catch(() => {})
     })
-    return () => { active = false }
+    loadNotifications()
+    const intervalId = window.setInterval(loadNotifications, 30_000)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+    }
   }, [isLogistikUser, userEmail, refreshNotifications])
+
+  useEffect(() => {
+    if (location.pathname !== '/logistik') return undefined
+    let frame = 0
+    const heroParallaxFactor = 0.8
+    const updateHeader = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        const scrollY = Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop)
+        const hero = document.querySelector('.logistik-home-hero')
+        hero?.style.setProperty('--hero-parallax-y', `${(scrollY * heroParallaxFactor).toFixed(2)}px`)
+        const panel = document.querySelector('.logistik-home-sheet')
+        const panelTop = panel?.getBoundingClientRect().top ?? window.innerHeight
+        const atTop = scrollY <= 1
+        const headerProgress = atTop ? 0 : Math.max(0, Math.min(1, (216 - panelTop) / (216 - 96)))
+        const header = document.querySelector('.logistik-home-header')
+        header?.style.setProperty('--home-header-color-alpha', headerProgress.toFixed(3))
+        hero?.style.setProperty('--header-color-progress', headerProgress.toFixed(3))
+        const visible = Boolean(panel && !atTop && panelTop <= 96)
+        setHomeHeaderVisible((current) => current === visible ? current : visible)
+      })
+    }
+    updateHeader()
+    window.addEventListener('scroll', updateHeader, { passive: true })
+    window.addEventListener('resize', updateHeader)
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', updateHeader)
+      window.removeEventListener('resize', updateHeader)
+      document.querySelector('.logistik-home-hero')?.style.removeProperty('--hero-parallax-y')
+      document.querySelector('.logistik-home-hero')?.style.removeProperty('--header-color-progress')
+      document.querySelector('.logistik-home-header')?.style.removeProperty('--home-header-color-alpha')
+    }
+  }, [location.pathname])
 
   useEffect(() => {
     const isAtPageTop = () => Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop) <= 1
@@ -171,8 +259,55 @@ function LogistikLayout() {
 
   const pendingApplicationCount = applications.filter((request) => isAwaitingLogistics(request)).length
   const notificationCount = notifications.filter((item) => !item.read).length
-  const profile = { ...demoLogistikUser, name: user.name, email: user.email, initials: initialsOf(user.name) }
-  const logout = async () => { setLogoutOpen(false); await endDemoSession(); navigate('/auth', { replace: true }) }
+  const isHomePage = location.pathname === '/logistik'
+  const isNotificationPage = location.pathname === '/logistik/notifikasi'
+  const isProfilePage = location.pathname.startsWith('/logistik/profil')
+  const isInspectionDetailPage = /^\/logistik\/(pemeriksaan|pengembalian)\/[^/]+/.test(location.pathname)
+  const isRoomDataPage = location.pathname === '/logistik/ruangan' || location.pathname.startsWith('/logistik/ruangan/')
+  const isRoomDetailPage = location.pathname.startsWith('/logistik/ruangan/')
+  const isInventoryDataPage = location.pathname === '/logistik/inventaris' || location.pathname.startsWith('/logistik/inventaris/')
+  const isInventoryDetailPage = location.pathname.startsWith('/logistik/inventaris/')
+  const isDataAreaPage = isRoomDataPage || isInventoryDataPage
+  const isRequestDetailPage = /^\/logistik\/pengajuan\/[^/]+/.test(location.pathname)
+  const isSbpDocumentPage = /^\/logistik\/dokumen\/[^/]+/.test(location.pathname)
+  const isSbpgDocumentPage = /^\/logistik\/dokumen\/sbpg\/[^/]+/.test(location.pathname)
+  const isDocumentDetailPage = isSbpDocumentPage || isSbpgDocumentPage
+  const isNoBottomNavPage = isDataAreaPage || isRequestDetailPage || isDocumentDetailPage || isNotificationPage
+  const subpageHeader = isRoomDataPage
+    ? { title: 'Data Ruangan', backTo: isRoomDetailPage ? '/logistik/ruangan' : '/logistik/data', consistentHeader: true }
+    : isInventoryDataPage
+      ? { title: 'Data Inventaris', backTo: isInventoryDetailPage ? '/logistik/inventaris' : '/logistik/data', consistentHeader: true }
+      : isRequestDetailPage
+        ? { title: 'Detail Pengajuan', backTo: '/logistik/pengajuan' }
+        : isInspectionDetailPage
+          ? { title: 'Pemeriksaan & Pengembalian', backTo: location.pathname.startsWith('/logistik/pemeriksaan/') ? '/logistik/pemeriksaan' : '/logistik/pengembalian' }
+          : isDocumentDetailPage
+            ? {
+                title: isSbpgDocumentPage ? 'Surat Bukti Pengembalian' : 'Surat Bukti Peminjaman',
+                backTo: location.state?.from || '/logistik/dokumen',
+              }
+            : null
+  const profileHeader = isProfilePage && location.pathname !== '/logistik/profil'
+    ? {
+        title: location.pathname === '/logistik/profil/informasi'
+          ? 'Informasi Petugas'
+          : location.pathname === '/logistik/profil/bantuan'
+            ? 'Bantuan & Kontak'
+            : location.pathname === '/logistik/profil/tentang'
+              ? 'Tentang NOOBO'
+                : '',
+        backTo: '/logistik/profil',
+        consistentHeader: true,
+      }
+    : null
+  const profile = {
+    ...demoLogistikUser,
+    name: user.name,
+    email: user.email,
+    initials: initialsOf(user.name),
+    avatarUrl: user.foto_profil || user.foto || user.photoUrl || '',
+  }
+  const logout = async () => { await endDemoSession(); navigate('/auth', { replace: true }) }
 
   const saveResource = async (kind, item, existingId) => {
     const room = kind === 'room'
@@ -268,6 +403,7 @@ function LogistikLayout() {
     setInventory,
     applications,
     notifications,
+    notificationCount,
     notificationError,
     notificationLoading,
     refreshNotifications,
@@ -287,47 +423,49 @@ function LogistikLayout() {
 
   return (
     <div className="app-shell app-shell--logistik">
-      <DashboardHeader home="/logistik" notificationCount={notificationCount} />
+      <DashboardHeader
+        className={isHomePage ? `logistik-home-header${homeHeaderVisible ? ' is-visible' : ''}` : ''}
+        hidden={isHomePage && !homeHeaderVisible}
+        home="/logistik"
+        loading={dataLoading}
+        notificationCount={!isProfilePage && !isNotificationPage ? notificationCount : null}
+        notificationPage={isNotificationPage}
+        sectionPage={isInspectionDetailPage ? null : profileHeader || subpageHeader}
+        profile={isHomePage ? { label: 'Logistik', initials: profile.initials, photo: profile.avatarUrl } : null}
+      />
       {(pullDistance > 8 || isRefreshing) && <div aria-label={isRefreshing ? 'Memuat ulang' : 'Tarik untuk memuat ulang'} className={`pull-refresh-indicator${isRefreshing ? ' is-refreshing' : ''}`} style={{ '--pull-distance': `${isRefreshing ? 0 : pullDistance}px` }}><span className="pull-refresh-spinner" /></div>}
-      <PageContainer className="logistik-main"><Outlet context={context} /></PageContainer>
-      <nav aria-label="Navigasi Logistik" className="peminjam-bottom-nav">
-        {navItems.map(([to, label, Icon], index) => {
-          const path = location.pathname
-          const active = index === 0
-            ? path === '/logistik'
-            : index === 1
-              ? path.startsWith('/logistik/data') || path.startsWith('/logistik/ruangan') || path.startsWith('/logistik/inventaris')
-              : index === 2
-                ? path.startsWith('/logistik/pengajuan') || path.startsWith('/logistik/dokumen')
-                : index === 3
-                  ? path.startsWith('/logistik/pemeriksaan') || path.startsWith('/logistik/pengembalian')
-                  : path.startsWith('/logistik/profil')
-          return (
-            <Link
-              aria-current={active ? 'page' : undefined}
-              aria-label={index === 2 && pendingApplicationCount ? `${label}, ${pendingApplicationCount} belum ditindaklanjuti` : label}
-              className={`peminjam-bottom-nav__link${active ? ' is-active' : ''}`}
-              key={to}
-              to={to}
-            >
-              <span className="logistik-bottom-nav__icon">
-                <Icon size={19} />
-                {index === 2 && pendingApplicationCount > 0 && (
-                  <span aria-hidden="true" className="logistik-nav-badge">{pendingApplicationCount > 99 ? '99+' : pendingApplicationCount}</span>
-                )}
-              </span>
-              <span>{label}</span>
-            </Link>
-          )
-        })}
-      </nav>
-      <Modal open={logoutOpen} onClose={() => setLogoutOpen(false)} title="Keluar dari akun?">
-        <p className="modal-copy">Sesi Logistik Anda akan diakhiri.</p>
-        <div className="modal-actions">
-          <Button onClick={() => setLogoutOpen(false)} variant="secondary">Batal</Button>
-          <Button onClick={logout}>Keluar</Button>
-        </div>
-      </Modal>
+      <PageContainer aria-busy={dataLoading || undefined} className={`logistik-main${isHomePage ? '' : ' logistik-main--fixed-header'}${isNoBottomNavPage ? ' logistik-main--no-bottom-nav' : ''}`}>
+        {dataLoading ? <LogisticsPageSkeleton pathname={location.pathname} /> : <Outlet context={context} />}
+      </PageContainer>
+      {!isNoBottomNavPage && (
+        <BottomNavigation
+          items={navItems.map(([to, label, Icon], index) => {
+            const path = location.pathname
+            const active = index === 0
+              ? path === '/logistik'
+              : index === 1
+                ? path.startsWith('/logistik/data') || path.startsWith('/logistik/ruangan') || path.startsWith('/logistik/inventaris')
+                : index === 2
+                  ? path.startsWith('/logistik/pengajuan') || path.startsWith('/logistik/dokumen')
+                  : index === 3
+                    ? path.startsWith('/logistik/pemeriksaan') || path.startsWith('/logistik/pengembalian')
+                    : path.startsWith('/logistik/profil')
+            return {
+              to,
+              label,
+              icon: Icon,
+              active,
+              ariaLabel: index === 2 && pendingApplicationCount ? `${label}, ${pendingApplicationCount} belum ditindaklanjuti` : label,
+              badge: index === 2 ? pendingApplicationCount : 0,
+            }
+          })}
+          label="Navigasi Logistik"
+        />
+      )}
+      <ScrollRestoration getKey={(location) => {
+        const persistentPaths = ['/logistik', '/logistik/data', '/logistik/ruangan', '/logistik/inventaris', '/logistik/pengajuan', '/logistik/pemeriksaan', '/logistik/pengembalian', '/logistik/profil']
+        return persistentPaths.includes(location.pathname) ? location.pathname : location.key
+      }} />
     </div>
   )
 }

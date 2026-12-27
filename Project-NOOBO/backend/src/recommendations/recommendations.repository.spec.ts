@@ -38,11 +38,11 @@ describe('RecommendationsRepository', () => {
     const execute = vi.fn().mockResolvedValue([[logisticRow], []]);
     const repo = new RecommendationsRepository({ execute } as never);
 
-    const items = await repo.findLogisticCandidates('Proyektor');
+    const items = await repo.findLogisticCandidates('Proyektor', 2);
 
     expect(execute).toHaveBeenCalledWith(
-      expect.stringContaining('nama_logistik LIKE ?'),
-      ['%Proyektor%', 'Proyektor'],
+      expect.stringContaining('CASE WHEN stok_total >= ?'),
+      ['%Proyektor%', 'Proyektor', 2],
     );
     expect(items[0].stok_total).toBe(15);
   });

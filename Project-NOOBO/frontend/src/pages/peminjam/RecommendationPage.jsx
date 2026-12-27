@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleAlert, Sparkles } from 'lucide-react'
 import { Link, useNavigate, useOutletContext } from 'react-router'
+import AccordionItem from '../../components/ui/Accordion.jsx'
 import Badge from '../../components/ui/Badge.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
@@ -37,6 +38,12 @@ function RecommendationPage() {
 
   const chosenPackage = recommendations.rooms.find((room) => room.id === selectedRoom) || recommendations.rooms[0]
   const activeLogistics = chosenPackage?.logistics || recommendations.logistics || []
+  const selectedPackage = recommendations.rooms.find((room) => room.id === selectedRoom)
+  const selectedPackageInvalid = !selectedRoom || Boolean(selectedPackage && (
+    !selectedPackage.fits
+    || !selectedPackage.available
+    || (selectedPackage.logistics || recommendations.logistics || []).some((item) => item.availableStock < item.quantity)
+  ))
 
   const confirmCancel = () => {
     clearRecommendations()
@@ -68,7 +75,7 @@ function RecommendationPage() {
         <p className="page-description">Bandingkan paket rekomendasi berdasarkan kapasitas, ketersediaan jadwal, dan stok logistik.</p>
       </header>
 
-      <div className="simulation-notice"><Sparkles size={17} aria-hidden="true" /><p>Paket disusun dari data ruangan dan stok aktual. Persetujuan akhir tetap memerlukan keputusan Pembina dan Logistik Kampus.</p></div>
+      <div className="simulation-notice"><Sparkles size={17} aria-hidden="true" /><p>Paket disusun oleh <strong>Noobo Ai Assistant</strong> berdasarkan kebutuhan kegiatan, ketersediaan jadwal, dan stok aktual. Persetujuan akhir tetap memerlukan keputusan Pembina dan Logistik Kampus.</p></div>
 
       <Card className="recommendation-summary">
         <h2>Ringkasan kebutuhan</h2>
@@ -110,7 +117,17 @@ function RecommendationPage() {
                   <Badge tone={room.available ? 'info' : 'warning'}>{room.available ? 'Tersedia pada jadwal' : 'Tidak tersedia'}</Badge>
                 </span>
                 <span className="recommendation-room__reason">{room.reason}</span>
-                <details className="recommendation-room__details"><summary>Fasilitas bawaan</summary><span>{room.equipment.length ? room.equipment.join(', ') : 'Tidak ada catatan fasilitas bawaan.'}</span></details>
+                <AccordionItem
+                  className="recommendation-room__details"
+                  icon={<ChevronDown size={14} />}
+                  stopPropagation
+                  title="Fasilitas bawaan"
+                  triggerClassName="recommendation-room__details-trigger"
+                >
+                  <span className="recommendation-room__details-body">
+                    {room.equipment.length ? room.equipment.join(', ') : 'Tidak ada catatan fasilitas bawaan.'}
+                  </span>
+                </AccordionItem>
               </span>
               {selectedRoom === room.id && <Check className="recommendation-room__check" size={19} aria-hidden="true" />}
             </label>
@@ -141,7 +158,7 @@ function RecommendationPage() {
 
       <div className="recommendation-actions">
         {!selectedRoom && <p className="recommendation-actions__hint"><CircleAlert size={15} aria-hidden="true" />Pilih satu paket ruangan untuk melanjutkan.</p>}
-        <Button disabled={!selectedRoom || submitting} onClick={continueToFpp} type="button">
+        <Button disabled={!selectedRoom || submitting || selectedPackageInvalid} onClick={continueToFpp} type="button" variant={selectedPackageInvalid ? 'muted' : 'primary'}>
           {submitting ? 'Memverifikasi ketersediaan…' : 'Dokumen & Pembina'}
           {!submitting && <ArrowRight size={16} aria-hidden="true" />}
         </Button>

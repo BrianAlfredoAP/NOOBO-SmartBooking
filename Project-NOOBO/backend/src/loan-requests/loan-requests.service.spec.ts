@@ -155,6 +155,9 @@ function setup() {
   const emailService = {
     send: vi.fn().mockResolvedValue({ status: 'SENT' }),
   };
+  const notifications = {
+    notifyRole: vi.fn().mockResolvedValue([]),
+  };
   const config = {
     get: vi.fn((key: string) => {
       if (key === 'APPROVAL_TOKEN_TTL_HOURS') return 48;
@@ -169,16 +172,17 @@ function setup() {
     repository as never,
     emailService as never,
     config as never,
+    notifications as never,
   );
 
-  return { fskService, recommendations, repository, emailService, service };
+  return { fskService, recommendations, repository, emailService, notifications, service };
 }
 
 const validDto = { id_fsk: 1, id_pembina: 2, setuju_syarat: true };
 
 describe('LoanRequestsService', () => {
   it('creates a request, stores only the token hash, and queues the Pembina email', async () => {
-    const { repository, emailService, service } = setup();
+    const { repository, emailService, notifications, service } = setup();
 
     const result = await service.create(validDto, user);
 
@@ -192,6 +196,12 @@ describe('LoanRequestsService', () => {
       to_email: 'pembina@campus.ac.id',
       template: 'PEMBINA_APPROVAL_REQUEST',
     });
+    expect(notifications.notifyRole).toHaveBeenCalledWith('LOGISTIK', expect.objectContaining({
+      id_pengajuan: 10,
+      judul: 'Pengajuan baru masuk',
+      isi: expect.stringContaining(user.email),
+      kategori: 'Pengajuan',
+    }));
     expect(result.data.status).toBe('WAITING_PEMBINA');
     expect(result.data.email_status).toBe('SENT');
     expect(result.data).not.toHaveProperty('token');

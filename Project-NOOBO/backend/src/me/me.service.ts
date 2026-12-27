@@ -65,12 +65,14 @@ export class MeService {
         ruangan: rooms.map((room) => ({
           id_alokasi_ruangan: Number(room.id_alokasi_ruangan),
           nama_ruangan: String(room.nama_ruangan),
+          foto: String(room.foto ?? ''),
         })),
         logistik: items.map((item) => ({
           id_alokasi_logistik: Number(item.id_alokasi_logistik),
           nama_logistik: String(item.nama_logistik),
           satuan: String(item.satuan ?? 'unit'),
           jumlah_dipinjam: Number(item.jumlah_dialokasikan),
+          foto: String(item.foto ?? ''),
         })),
       },
     };

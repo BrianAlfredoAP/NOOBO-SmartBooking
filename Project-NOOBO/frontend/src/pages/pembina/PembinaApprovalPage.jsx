@@ -98,28 +98,30 @@ function PembinaApprovalPage() {
       )}
 
       {!loading && !error && pengajuan && (
-        <div className="workflow-page">
+        <div className="workflow-page approval-content">
           <header className="workflow-heading">
             <p className="eyebrow">PERSETUJUAN PEMBINA · {pengajuan.nomor_pengajuan}</p>
             <h1>{pengajuan.nama_kegiatan}</h1>
             <p className="page-description">Tinjau detail permohonan peminjaman ruangan dan logistik kampus sebelum memberikan keputusan.</p>
           </header>
 
-          {doneMessage && <Card><Badge tone="success">{doneMessage}</Badge></Card>}
+          {doneMessage && <Card className="approval-state-card"><Badge tone="success">{doneMessage}</Badge></Card>}
 
           {isUsed && (
-            <Card>
-              <Badge tone={tokenInfo.keputusan === 'APPROVE' ? 'success' : 'danger'}>
+            <Card className="approval-state-card">
+              <Badge className="approval-result-badge" tone={tokenInfo.keputusan === 'APPROVE' ? 'success' : 'danger'}>
                 Keputusan sudah tercatat: {tokenInfo.keputusan === 'APPROVE' ? 'Disetujui' : 'Ditolak'}
               </Badge>
-              {tokenInfo.alasan && <p>Alasan: {tokenInfo.alasan}</p>}
+              <div className="approval-state-details">
+                {tokenInfo.alasan && <p><span>Alasan</span>{tokenInfo.alasan}</p>}
               {tokenInfo.waktu_digunakan && (
-                <p>Dicatat pada: {new Date(tokenInfo.waktu_digunakan).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })} WIB</p>
+                  <p><span>Dicatat pada</span>{new Date(tokenInfo.waktu_digunakan).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })} WIB</p>
               )}
+              </div>
             </Card>
           )}
 
-          <Card className="confirmation-section">
+          <Card className="confirmation-section approval-details-card">
             <h2>Informasi Pengajuan</h2>
             <dl className="confirmation-details">
               <div><dt>Nomor pengajuan</dt><dd>{pengajuan.nomor_pengajuan}</dd></div>
@@ -135,7 +137,7 @@ function PembinaApprovalPage() {
           </Card>
 
           {canDecide && (
-            <div className="workspace-actions">
+            <div className="workspace-actions approval-actions">
               <Button onClick={() => { setDecisionModal('APPROVE'); setReason(''); setSubmitError('') }} type="button">
                 <CheckCircle2 size={16} />Setujui Pengajuan
               </Button>
@@ -167,8 +169,8 @@ function PembinaApprovalPage() {
             </label>
             <div className="modal-actions">
               <Button disabled={submitting} onClick={() => setDecisionModal('')} type="button" variant="secondary">Batal</Button>
-              <Button disabled={submitting} onClick={submitDecision} type="button" variant={decisionModal === 'REJECT' ? 'destructive' : 'primary'}>
-                {submitting ? 'Menyimpan…' : decisionModal === 'APPROVE' ? 'Ya, Setujui' : 'Ya, Tolak'}
+              <Button loading={submitting} onClick={submitDecision} type="button" variant={decisionModal === 'REJECT' ? 'destructive' : 'primary'}>
+                {decisionModal === 'APPROVE' ? 'Ya, Setujui' : 'Ya, Tolak'}
               </Button>
             </div>
           </Modal>
