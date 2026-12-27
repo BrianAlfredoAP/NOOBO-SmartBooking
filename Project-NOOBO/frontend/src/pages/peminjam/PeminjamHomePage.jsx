@@ -50,13 +50,21 @@ function PeminjamHomePage() {
         <p className="dashboard-eyebrow">PENGAJUAN AKTIF</p>
         <h2 id="active-requests-title">{dataLoading ? 'Memuat…' : `${active.length} proses berjalan`}</h2>
         <div className="active-summary__counts">
+<<<<<<< HEAD
           <div><strong>{String(waitingPembina.length).padStart(2, '0')}</strong><span>Menunggu Pembina</span></div>
           <div><strong>{String(processingLogistik.length).padStart(2, '0')}</strong><span>Diproses Logistik</span></div>
+=======
+          <div><strong>{waitingPembina.length}</strong><span>Menunggu Pembina</span></div>
+          <div><strong>{processingLogistik.length}</strong><span>Diproses Logistik</span></div>
+>>>>>>> 615df66c8771fed4b512830664d684f5e9c91022
         </div>
         <Link className="active-summary__link" to="/peminjam/pengajuan">
           Lihat Semua Status <ArrowRight size={16} aria-hidden="true" />
         </Link>
+<<<<<<< HEAD
         <span aria-hidden="true" className="active-summary__watermark">{String(active.length).padStart(2, '0')}</span>
+=======
+>>>>>>> 615df66c8771fed4b512830664d684f5e9c91022
       </section>
 
       <Link className="dashboard-apply-button" to="/peminjam/ajukan">
@@ -67,7 +75,11 @@ function PeminjamHomePage() {
 
       <section className="dashboard-section" aria-labelledby="upcoming-title">
         <div className="dashboard-section__heading">
+<<<<<<< HEAD
           <div><p className="dashboard-section-kicker">JADWAL TERDEKAT</p><h2 id="upcoming-title">Peminjaman mendatang</h2></div>
+=======
+          <h2 id="upcoming-title">Peminjaman mendatang</h2>
+>>>>>>> 615df66c8771fed4b512830664d684f5e9c91022
         </div>
         {upcoming.length ? (
           <div className="status-list">
@@ -83,13 +95,20 @@ function PeminjamHomePage() {
             ))}
           </div>
         ) : (
-          <p className="logistik-empty">Belum ada jadwal peminjaman.</p>
+          <p className="dashboard-empty">
+            <CalendarDays size={18} aria-hidden="true" />
+            Belum ada peminjaman terjadwal.
+          </p>
         )}
       </section>
 
       <section className="dashboard-section dashboard-activity" aria-labelledby="activity-title">
         <div className="dashboard-section__heading">
+<<<<<<< HEAD
           <div><p className="dashboard-section-kicker">AKTIVITAS</p><h2 id="activity-title">Pengajuan terbaru</h2></div>
+=======
+          <h2 id="activity-title">Pengajuan terbaru</h2>
+>>>>>>> 615df66c8771fed4b512830664d684f5e9c91022
         </div>
         {latest.length ? (
           <div className="status-list">
@@ -105,7 +124,10 @@ function PeminjamHomePage() {
             ))}
           </div>
         ) : (
-          <p className="logistik-empty">Belum ada aktivitas pengajuan.</p>
+          <p className="dashboard-empty">
+            <ClipboardList size={18} aria-hidden="true" />
+            Belum ada pengajuan.
+          </p>
         )}
       </section>
     </div>

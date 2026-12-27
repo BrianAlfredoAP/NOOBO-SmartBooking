@@ -47,11 +47,11 @@ export class CreateLogisticItemDto {
   @MaxLength(20)
   satuan?: string;
 
-  @ApiPropertyOptional({ maxLength: 255 })
-  @IsOptional()
+  @ApiProperty({ maxLength: 255 })
   @IsString()
+  @IsNotEmpty()
   @MaxLength(255)
-  foto?: string;
+  foto: string;
 
   @ApiPropertyOptional()
   @IsOptional()

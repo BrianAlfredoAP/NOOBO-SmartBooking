@@ -67,6 +67,7 @@ export type CancelLoanRequestOutcome =
   | { outcome: 'NOT_CANCELLABLE'; status: string };
 
 export interface LoanRequestFilter {
+  terminalOnly?: boolean;
   status?: string;
   idUser?: number | null;
   from?: string;
@@ -314,6 +315,10 @@ export class LoanRequestsRepository {
     if (filter.idUser != null) {
       conditions.push('sk.id_user = ?');
       params.push(filter.idUser);
+    }
+    if (filter.terminalOnly) {
+      conditions.push(`p.status IN (${TERMINAL_PLACEHOLDERS})`);
+      params.push(...TERMINAL_REQUEST_STATUSES);
     }
     if (filter.status) {
       conditions.push('p.status = ?');
